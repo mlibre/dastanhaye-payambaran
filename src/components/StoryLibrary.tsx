@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Check, ChevronLeft, ChevronRight, Clock, ExternalLink, Play, Settings, Sparkles, X } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Clock, ExternalLink, Play, Settings, Sparkles, X } from 'lucide-react';
 import { CHAPTER_ARTWORK } from '../story/artwork.ts';
 import { STORIES, StoryEntry } from '../story/catalog.ts';
 import { toPersianDigits } from '../story/format.ts';
-import { VOICE_OPTIONS, VoiceId } from '../story/narrator.ts';
 
 const AUTHORITATIVE_SOURCES: { titleFa: string; url?: string; domain?: string }[] = [
   {
@@ -29,12 +28,10 @@ const AUTHORITATIVE_SOURCES: { titleFa: string; url?: string; domain?: string }[
 ];
 
 interface StoryLibraryProps {
-  voiceId: VoiceId;
-  onChangeVoice: (voice: VoiceId) => void;
   onSelectStory: (storyId: string) => void;
 }
 
-export function StoryLibrary({ voiceId, onChangeVoice, onSelectStory }: StoryLibraryProps) {
+export function StoryLibrary({ onSelectStory }: StoryLibraryProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'main' | 'sources'>('main');
   const featured = STORIES.find((s) => s.status === 'ready') ?? STORIES[0];
@@ -288,7 +285,7 @@ export function StoryLibrary({ voiceId, onChangeVoice, onSelectStory }: StoryLib
                   <p className="text-xs text-[#e7d7ba]/68">
                     {settingsTab === 'sources'
                       ? 'منابع معتبر محتوای قرآنی و تاریخی داستان‌ها'
-                      : 'انتخاب صدای گویندهٔ داستان‌ها'}
+                      : 'منابع معتبر و اطلاعات اپلیکیشن'}
                   </p>
                 </div>
               </div>
@@ -303,51 +300,17 @@ export function StoryLibrary({ voiceId, onChangeVoice, onSelectStory }: StoryLib
             </div>
 
             {settingsTab === 'main' ? (
-              <>
-                <div className="flex flex-col gap-2.5">
-                  {VOICE_OPTIONS.map((option) => {
-                    const selected = option.id === voiceId;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => onChangeVoice(option.id)}
-                        className={`flex items-start justify-between gap-3 rounded-xl border p-3.5 text-right transition-all cursor-pointer ${
-                          selected
-                            ? 'border-[#f3c87b] bg-[#f3c87b]/12 shadow-[0_0_20px_rgba(243,200,123,0.14)]'
-                            : 'border-white/12 bg-white/[0.03] hover:border-[#f3d89f]/45'
-                        }`}
-                      >
-                        <div className="flex flex-col gap-1">
-                          <span className="text-sm font-semibold text-[#fff4de]">{option.labelFa}</span>
-                          <span className="text-xs text-[#e7d7ba]/74">{option.descriptionFa}</span>
-                        </div>
-                        <span
-                          className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                            selected
-                              ? 'border-[#f3c87b] bg-[#f3c87b] text-[#1a1207]'
-                              : 'border-white/25 bg-transparent'
-                          }`}
-                        >
-                          {selected && <Check className="h-3.5 w-3.5 stroke-[2.8]" />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={openSources}
-                  className="mt-4 flex w-full items-center justify-between rounded-xl border border-white/12 bg-white/[0.03] px-3.5 py-3 text-right transition-colors hover:border-[#f3d89f]/45 hover:bg-white/[0.05] cursor-pointer"
-                >
-                  <span className="flex items-center gap-2 text-sm font-medium text-[#f5e8cf]">
-                    <BookOpen className="h-4 w-4 text-[#f3c87b]" />
-                    <span>منابع</span>
-                  </span>
-                  <ChevronLeft className="h-4 w-4 text-[#e7d7ba]/70" />
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={openSources}
+                className="flex w-full items-center justify-between rounded-xl border border-white/12 bg-white/[0.03] px-3.5 py-3 text-right transition-colors hover:border-[#f3d89f]/45 hover:bg-white/[0.05] cursor-pointer"
+              >
+                <span className="flex items-center gap-2 text-sm font-medium text-[#f5e8cf]">
+                  <BookOpen className="h-4 w-4 text-[#f3c87b]" />
+                  <span>منابع</span>
+                </span>
+                <ChevronLeft className="h-4 w-4 text-[#e7d7ba]/70" />
+              </button>
             ) : (
               <ul className="flex flex-col gap-2.5">
                 {AUTHORITATIVE_SOURCES.map((src) => (

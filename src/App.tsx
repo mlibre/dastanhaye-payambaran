@@ -5,11 +5,10 @@ import { StoryLibrary } from './components/StoryLibrary.tsx';
 import { CHAPTER_ARTWORK } from './story/artwork.ts';
 import { CHAPTERS } from './story/chapters.ts';
 import {
+  DEFAULT_VOICE_ID,
   NarratorStatus,
   StorybookNarrator,
   VoiceId,
-  getSavedVoiceId,
-  saveVoiceId,
 } from './story/narrator.ts';
 
 interface StorybookDebugApi {
@@ -55,7 +54,7 @@ export default function App() {
   const [hasEnded, setHasEnded] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [narratorEnabled, setNarratorEnabled] = useState(true);
-  const [voiceId, setVoiceId] = useState<VoiceId>(() => getSavedVoiceId());
+  const voiceId: VoiceId = DEFAULT_VOICE_ID;
   const [narratorStatus, setNarratorStatus] = useState<NarratorStatus>('idle');
   const [narratorError, setNarratorError] = useState<string | null>(null);
   const [uiVisible, setUiVisible] = useState(true);
@@ -160,7 +159,7 @@ export default function App() {
         setIsPlaying(false);
         setUiVisible(true);
       },
-    }, 'isa', getSavedVoiceId());
+    }, 'isa', DEFAULT_VOICE_ID);
     narratorRef.current = narrator;
 
     // Quietly preload opening image & first chapter voice in background
@@ -427,12 +426,6 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [returnToLibraryState]);
 
-  const handleChangeVoice = useCallback((nextVoice: VoiceId) => {
-    setVoiceId(nextVoice);
-    saveVoiceId(nextVoice);
-    narratorRef.current?.setVoice(nextVoice);
-  }, []);
-
   const handleToggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
       void rootRef.current?.requestFullscreen?.().catch(() => {});
@@ -528,13 +521,7 @@ export default function App() {
   ]);
 
   if (view === 'library') {
-    return (
-      <StoryLibrary
-        voiceId={voiceId}
-        onChangeVoice={handleChangeVoice}
-        onSelectStory={handleOpenStory}
-      />
-    );
+    return <StoryLibrary onSelectStory={handleOpenStory} />;
   }
 
   return (

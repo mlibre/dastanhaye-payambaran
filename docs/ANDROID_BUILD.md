@@ -17,7 +17,7 @@ bash scripts/generate-android-keystore.sh android-signing
 ```
 
 ## ۲. ساخت خودکار APK با GitHub Actions و انتشار در Releases
-فایل workflow در مسیر `.github/workflows/android-apk.yml` ساخته شده است و با هر `push` به شاخهٔ `main` یا `master` (با Java 21 و Node 22) اجرا می‌شود و خروجی `.apk` را هم در بخش **GitHub Releases** (به‌صورت خودکار با نسخهٔ خوانده‌شده از `package.json`، مثل `v1.4.0`) و هم در بخش **Artifacts** قرار می‌دهد.
+فایل workflow در مسیر `.github/workflows/android-apk.yml` ساخته شده است و با هر `push` به شاخهٔ `main` یا `master` (با Java 21 و Node 22) اجرا می‌شود و خروجی `.apk` را هم در بخش **GitHub Releases** (به‌صورت خودکار با نسخهٔ خوانده‌شده از `package.json`، مثل `v1.4.1`) و هم در بخش **Artifacts** قرار می‌دهد.
 
 برای امضای دائمیِ Release APK، این ۴ مورد را در **GitHub Repository → Settings → Secrets and variables → Actions** اضافه کنید:
 
@@ -33,10 +33,7 @@ bash scripts/generate-android-keystore.sh android-signing
 ## ۳. فایل‌های آفلاین (بدون نیاز به اینترنت پس از نصب)
 - **تصاویر:** هر ۱۱ نقاشی فصل‌های داستان حضرت عیسی پسرِ مریم (به‌همراه تصویر جلد) درون بستهٔ نصب (`dist/assets/`) قرار دارند.
 - **فونت‌ها:** هر ۱۴ فایل فونت `Vazirmatn` و `Amiri` در `public/fonts/` و `public/fonts.css` ذخیره شده‌اند.
-- **صوت گوینده (۳ گویندهٔ قابل انتخاب در تنظیمات اپلیکیشن):**
-  - **صدای گویندهٔ فارسی (Gemini — پیش‌فرض):** هر ۱۱ فصل (`s1` تا `s11`) کاملاً آفلاین و با لهجهٔ فارسی معیار ایران در `public/audio/isa/gemini/` ذخیره شده‌اند.
-  - **صدای خانم راوی (ElevenLabs):** فصل‌های `s2` تا `s11` آفلاین در `public/audio/isa/elevenlabs-female/` ذخیره شده‌اند.
-  - **صدای آقای راوی (ElevenLabs):** فصل‌های `s2` تا `s11` آفلاین در `public/audio/isa/elevenlabs/` ذخیره شده‌اند.
+- **صوت گوینده (پیش‌فرض آفلاین):** هر ۱۱ فصل (`s1` تا `s11`) با لهجهٔ فارسی معیار ایران در `public/audio/isa/gemini/` ذخیره شده‌اند.
 
 ## ۴. اضافه کردن داستان پیامبران بعدی
 ساختار فهرست داستان‌ها در `src/story/catalog.ts` آماده است. برای افزودن داستان جدید (مثل حضرت یونس، حضرت نوح یا حضرت یوسف)، کافی است فصل‌ها، نقاشی‌ها و فایل‌های صوتی آفلاین آن را اضافه کنید و وضعیتش را از `coming_soon` به `ready` تغییر دهید.

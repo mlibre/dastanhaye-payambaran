@@ -1,9 +1,6 @@
 /**
- * Client-side narrator audio manager with instant offline-first playback and
- * 3 selectable voice packs (configured in App Settings only):
- * - 'gemini' (default): 11/11 chapters bundled offline (freshly regenerated in Iranian Persian)
- * - 'elevenlabs-female': 10/11 chapters bundled offline (female storyteller voice)
- * - 'elevenlabs': 10/11 chapters bundled offline (male storyteller voice)
+ * Client-side narrator audio manager with instant offline-first playback:
+ * - 'gemini' (default): 11/11 chapters bundled offline (standard Iranian Persian)
  *
  * Offline MP3s are assigned directly to HTMLAudioElement.src so playback starts
  * instantaneously from local disk / APK assets without blob-fetching or showing
@@ -11,7 +8,7 @@
  */
 
 export type NarratorStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
-export type VoiceId = 'elevenlabs-female' | 'elevenlabs' | 'gemini';
+export type VoiceId = 'gemini';
 
 export interface VoiceOption {
   id: VoiceId;
@@ -20,9 +17,7 @@ export interface VoiceOption {
   bundledChapters: Set<string>;
 }
 
-const STORAGE_KEY = 'prophets_narrator_voice';
 const ALL_ELEVEN = new Set(['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11']);
-const ALL_TEN = new Set(['s2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11']);
 
 export const VOICE_OPTIONS: VoiceOption[] = [
   {
@@ -31,43 +26,15 @@ export const VOICE_OPTIONS: VoiceOption[] = [
     descriptionFa: 'گویندهٔ پیش‌فرض با فارسی روان و متن کامل',
     bundledChapters: ALL_ELEVEN,
   },
-  {
-    id: 'elevenlabs-female',
-    labelFa: 'صدای خانم راوی',
-    descriptionFa: 'لحن گرم و لطیف برای شنیدن قصه‌ها',
-    bundledChapters: ALL_TEN,
-  },
-  {
-    id: 'elevenlabs',
-    labelFa: 'صدای آقای راوی',
-    descriptionFa: 'لحن مردانه و ملایمِ قصه‌گویی',
-    bundledChapters: ALL_TEN,
-  },
 ];
 
 export const DEFAULT_VOICE_ID: VoiceId = 'gemini';
 
 export function getSavedVoiceId(): VoiceId {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === 'elevenlabs-female' || raw === 'elevenlabs' || raw === 'gemini') {
-      return raw;
-    }
-  } catch {
-    // Ignore storage errors (private mode, restricted WebView)
-  }
   return DEFAULT_VOICE_ID;
 }
 
-export function saveVoiceId(voice: VoiceId): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, voice);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-export function getVoiceOption(voice: VoiceId): VoiceOption {
+export function getVoiceOption(voice: VoiceId = DEFAULT_VOICE_ID): VoiceOption {
   return VOICE_OPTIONS.find((v) => v.id === voice) ?? VOICE_OPTIONS[0];
 }
 
