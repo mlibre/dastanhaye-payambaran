@@ -96,9 +96,12 @@ export default function App() {
     (nextIdx: number, autoPlay = true) => {
       const clamped = Math.max(0, Math.min(CHAPTERS.length - 1, nextIdx));
       const target = CHAPTERS[clamped];
+      chapterIndexRef.current = clamped;
+      progressRef.current = 0;
+      isPlayingRef.current = autoPlay;
+      hasStartedRef.current = true;
       setChapterIndex(clamped);
       setProgress(0);
-      progressRef.current = 0;
       setAudioDuration(0);
       setHasEnded(false);
       setNarratorError(null);
@@ -113,6 +116,7 @@ export default function App() {
         }
       } else {
         narratorRef.current?.stop();
+        setUiVisible(true);
       }
       preloadNext(clamped);
     },
@@ -142,10 +146,19 @@ export default function App() {
         if (idx < CHAPTERS.length - 1) {
           advanceToChapter(idx + 1, true);
         } else {
+          progressRef.current = 1;
+          isPlayingRef.current = false;
           setProgress(1);
           setIsPlaying(false);
           setHasEnded(true);
+          setUiVisible(true);
         }
+      },
+      onUnexpectedPause: () => {
+        if (!narratorEnabledRef.current) return;
+        isPlayingRef.current = false;
+        setIsPlaying(false);
+        setUiVisible(true);
       },
     }, 'isa', getSavedVoiceId());
     narratorRef.current = narrator;
@@ -245,40 +258,51 @@ export default function App() {
   }, [wakeControls]);
 
   const handleStart = useCallback(() => {
+    const idx = chapterIndexRef.current;
+    hasStartedRef.current = true;
+    isPlayingRef.current = true;
+    progressRef.current = 0;
     setHasStarted(true);
     setHasEnded(false);
     setIsPlaying(true);
     setProgress(0);
-    progressRef.current = 0;
+    setNarratorError(null);
     wakeControls();
-    if (narratorEnabled) {
-      void narratorRef.current?.playChapter(CHAPTERS[chapterIndex].id, 0);
+    if (narratorEnabledRef.current) {
+      void narratorRef.current?.playChapter(CHAPTERS[idx].id, 0);
     }
-    preloadNext(chapterIndex);
-  }, [chapterIndex, narratorEnabled, preloadNext, wakeControls]);
+    preloadNext(idx);
+  }, [preloadNext, wakeControls]);
 
   const handleTogglePlay = useCallback(() => {
     if (hasEnded) {
       advanceToChapter(0, true);
       return;
     }
-    if (!hasStarted) {
+    if (!hasStartedRef.current) {
       handleStart();
       return;
     }
-    setIsPlaying((prev) => {
-      const next = !prev;
-      if (next) {
-        if (narratorEnabledRef.current) {
-          narratorRef.current?.resume();
-        }
-      } else {
-        narratorRef.current?.pause();
-        setUiVisible(true);
+    const next = !isPlayingRef.current;
+    isPlayingRef.current = next;
+    setIsPlaying(next);
+    if (next) {
+      setNarratorError(null);
+      wakeControls();
+      if (narratorEnabledRef.current) {
+        const ch = CHAPTERS[chapterIndexRef.current];
+        const startAt = progressRef.current * effectiveDurationRef.current;
+        narratorRef.current?.resume(ch.id, startAt);
       }
-      return next;
-    });
-  }, [advanceToChapter, handleStart, hasEnded, hasStarted]);
+    } else {
+      narratorRef.current?.pause();
+      if (idleTimerRef.current !== null) {
+        window.clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
+      setUiVisible(true);
+    }
+  }, [advanceToChapter, handleStart, hasEnded, wakeControls]);
 
   const handleSeek = useCallback(
     (nextProgress: number) => {
@@ -286,28 +310,37 @@ export default function App() {
       progressRef.current = clamped;
       setProgress(clamped);
       setHasEnded(false);
-      if (narratorEnabledRef.current && audioDuration > 0) {
-        void narratorRef.current?.playChapter(chapter.id, clamped * audioDuration);
+      if (narratorEnabledRef.current && effectiveDurationRef.current > 0) {
+        const targetSec = clamped * effectiveDurationRef.current;
+        if (isPlayingRef.current) {
+          void narratorRef.current?.playChapter(chapter.id, targetSec);
+        } else {
+          narratorRef.current?.seekTo(chapter.id, targetSec);
+        }
       }
     },
-    [audioDuration, chapter.id],
+    [chapter.id],
   );
 
   const handleToggleNarrator = useCallback(() => {
-    setNarratorEnabled((prev) => {
-      const next = !prev;
-      narratorRef.current?.setMuted(!next);
-      if (next && isPlayingRef.current && hasStartedRef.current) {
-        void narratorRef.current?.playChapter(CHAPTERS[chapterIndexRef.current].id, progressRef.current * effectiveDurationRef.current);
-      } else if (!next) {
-        narratorRef.current?.pause();
-      }
-      return next;
-    });
+    const next = !narratorEnabledRef.current;
+    narratorEnabledRef.current = next;
+    setNarratorEnabled(next);
+    narratorRef.current?.setMuted(!next);
+    if (next && isPlayingRef.current && hasStartedRef.current) {
+      void narratorRef.current?.playChapter(
+        CHAPTERS[chapterIndexRef.current].id,
+        progressRef.current * effectiveDurationRef.current,
+      );
+    } else if (!next) {
+      narratorRef.current?.pause();
+    }
   }, []);
 
   const returnToLibraryState = useCallback(() => {
     narratorRef.current?.stop();
+    isPlayingRef.current = false;
+    hasStartedRef.current = false;
     setIsPlaying(false);
     setHasStarted(false);
     setHasEnded(false);
@@ -320,10 +353,13 @@ export default function App() {
     if (window.history.state?.screen !== 'player' && window.history.state?.screen !== 'drawer') {
       window.history.pushState({ screen: 'player' }, '');
     }
+    chapterIndexRef.current = 0;
+    progressRef.current = 0;
+    hasStartedRef.current = false;
+    isPlayingRef.current = false;
     setView('player');
     setChapterIndex(0);
     setProgress(0);
-    progressRef.current = 0;
     setHasStarted(false);
     setHasEnded(false);
     setIsPlaying(false);
@@ -543,8 +579,10 @@ export default function App() {
         onToggleDrawer={handleToggleDrawer}
         onToggleFullscreen={handleToggleFullscreen}
         onRetryNarrator={() => {
+          isPlayingRef.current = true;
+          setIsPlaying(true);
           setNarratorError(null);
-          void narratorRef.current?.playChapter(chapter.id, 0);
+          void narratorRef.current?.playChapter(chapter.id, progressRef.current * effectiveDurationRef.current);
         }}
         onBackToLibrary={handleBackToLibrary}
       />

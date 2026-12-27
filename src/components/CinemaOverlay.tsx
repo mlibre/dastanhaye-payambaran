@@ -293,8 +293,10 @@ export function CinemaOverlay({
 
         {/* Translucent control bar */}
         <div
-          className={`pointer-events-auto w-full max-w-4xl rounded-2xl border border-[#f3d89f]/24 bg-[#0d090e]/84 px-4 py-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.58)] transition-all duration-500 ${
-            uiVisible || showDrawer || !isPlaying ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
+          className={`w-full max-w-4xl rounded-2xl border border-[#f3d89f]/24 bg-[#0d090e]/84 px-4 py-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.58)] transition-all duration-500 ${
+            uiVisible || showDrawer || !isPlaying
+              ? 'pointer-events-auto translate-y-0 opacity-100'
+              : 'pointer-events-none translate-y-2 opacity-0'
           }`}
         >
           {/* Touch-friendly scrubber bar with large hit target */}
@@ -327,6 +329,7 @@ export function CinemaOverlay({
                 type="button"
                 onClick={onTogglePlay}
                 aria-label={isPlaying ? 'توقف' : 'پخش'}
+                aria-pressed={isPlaying}
                 title={isPlaying ? 'توقف (Space)' : 'پخش (Space)'}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-l from-[#d9a24a] to-[#f1c772] text-[#1a1207] shadow-[0_4px_14px_rgba(241,199,114,0.35)] transition-transform hover:scale-105 cursor-pointer"
               >
@@ -345,7 +348,7 @@ export function CinemaOverlay({
               </button>
             </div>
 
-            {/* 10 chapter dot indicators */}
+            {/* Chapter dot indicators */}
             <div className="hidden items-center gap-1.5 sm:flex" role="tablist" aria-label="فصل‌های داستان">
               {CHAPTERS.map((ch, idx) => {
                 const active = idx === chapterIndex;
@@ -436,7 +439,7 @@ function ChapterDrawer({ currentIndex, onSelect, onClose }: ChapterDrawerProps) 
         className="animate-fade-in-up flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#f3d89f]/28 bg-[#120d10]/94 shadow-[0_24px_80px_rgba(0,0,0,0.8)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#f3d89f]/18 px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-[#f3d89f]/18 px-5 py-3.5 sm:px-6 sm:py-4">
           <div>
             <h3 className="text-lg font-semibold text-[#fff3dc]">فهرست فصل‌های داستان</h3>
             <p className="text-xs text-[#f0e2c6]/70">روی هر نقاشی بزنید تا داستان از همان فصل آغاز شود</p>
@@ -451,7 +454,7 @@ function ChapterDrawer({ currentIndex, onSelect, onClose }: ChapterDrawerProps) 
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 overflow-y-auto p-5 sm:grid-cols-3 md:grid-cols-4">
+        <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto p-4 sm:grid-cols-3 sm:p-5 md:grid-cols-4">
           {CHAPTERS.map((ch, idx) => {
             const active = idx === currentIndex;
             return (
@@ -459,13 +462,13 @@ function ChapterDrawer({ currentIndex, onSelect, onClose }: ChapterDrawerProps) 
                 key={ch.id}
                 type="button"
                 onClick={() => onSelect(idx)}
-                className={`group flex flex-col overflow-hidden rounded-xl border text-right transition-all hover:scale-[1.02] cursor-pointer ${
+                className={`group flex flex-col overflow-hidden rounded-xl border bg-[#171113] text-right transition-all hover:scale-[1.02] cursor-pointer ${
                   active
                     ? 'border-[#f3c87b] shadow-[0_0_20px_rgba(243,200,123,0.28)]'
                     : 'border-white/12 hover:border-[#f3c87b]/55'
                 }`}
               >
-                <div className="relative aspect-video w-full overflow-hidden bg-black">
+                <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-black">
                   <img
                     src={CHAPTER_ARTWORK[ch.id]}
                     alt={ch.titleFa}
@@ -475,12 +478,8 @@ function ChapterDrawer({ currentIndex, onSelect, onClose }: ChapterDrawerProps) 
                     فصل {toPersianDigits(idx + 1)}
                   </span>
                 </div>
-                <div className="flex flex-col gap-1 bg-[#171113] p-2.5">
-                  <span className="text-xs font-semibold text-[#fff3dc]">{ch.titleFa}</span>
-                  <span className="line-clamp-1 text-[11px] text-[#e7d7ba]/70">{ch.subtitleFa}</span>
-                  <span className="font-arabic truncate text-xs text-[#fce5ae]/90">
-                    «{ch.arabicPhrase}» · <span className="font-persian text-[10px] text-[#e7d7ba]/65">{ch.arabicMeaningFa}</span>
-                  </span>
+                <div className="flex flex-1 items-center bg-[#171113] px-2.5 py-2">
+                  <span className="line-clamp-2 text-xs font-semibold leading-snug text-[#fff3dc]">{ch.titleFa}</span>
                 </div>
               </button>
             );
@@ -490,7 +489,7 @@ function ChapterDrawer({ currentIndex, onSelect, onClose }: ChapterDrawerProps) 
           <button
             type="button"
             onClick={() => onSelect(0)}
-            className="flex flex-col items-center justify-center gap-2 rounded-xl border border-[#f3d89f]/25 bg-gradient-to-b from-[#1f1612] to-[#120d10] p-4 text-center transition-all hover:scale-[1.02] hover:border-[#f3c87b]/65 cursor-pointer"
+            className="flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-xl border border-[#f3d89f]/25 bg-gradient-to-b from-[#1f1612] to-[#120d10] p-4 text-center transition-all hover:scale-[1.02] hover:border-[#f3c87b]/65 cursor-pointer"
           >
             <span className="font-arabic text-xl text-[#f7dca2]">«سَلَامٌ عَلَيَّ»</span>
             <span className="text-xs font-semibold text-[#fff4de]">دیدن از آغاز تا پایان</span>

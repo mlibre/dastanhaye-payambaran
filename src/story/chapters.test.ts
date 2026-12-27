@@ -8,9 +8,11 @@ import {
   getCaptionForChapter,
 } from './chapters.ts';
 
-test('chapters form a contiguous 0..318s timeline with unique IDs', () => {
-  assert.equal(CHAPTERS.length, 10);
+test('chapters form a contiguous 0..334s timeline with unique IDs', () => {
+  assert.equal(CHAPTERS.length, 11);
   assert.equal(CHAPTERS[0].start, 0);
+  assert.equal(CHAPTERS[0].id, 's1');
+  assert.equal(CHAPTERS[1].id, 's2');
   assert.equal(CHAPTERS[CHAPTERS.length - 1].end, STORY_DURATION_SEC);
 
   const ids = new Set<string>();
@@ -28,15 +30,17 @@ test('chapters form a contiguous 0..318s timeline with unique IDs', () => {
 });
 
 test('findChapterAtTime maps boundary timestamps accurately', () => {
-  assert.equal(findChapterAtTime(0).chapter.id, 's2');
-  assert.equal(findChapterAtTime(33.99).chapter.id, 's2');
-  assert.equal(findChapterAtTime(34).chapter.id, 's3');
-  assert.equal(findChapterAtTime(318).chapter.id, 's11');
-  assert.equal(findChapterAtTime(-5).chapter.id, 's2');
+  assert.equal(findChapterAtTime(0).chapter.id, 's1');
+  assert.equal(findChapterAtTime(23.99).chapter.id, 's1');
+  assert.equal(findChapterAtTime(24).chapter.id, 's2');
+  assert.equal(findChapterAtTime(49.99).chapter.id, 's2');
+  assert.equal(findChapterAtTime(50).chapter.id, 's3');
+  assert.equal(findChapterAtTime(334).chapter.id, 's11');
+  assert.equal(findChapterAtTime(-5).chapter.id, 's1');
 });
 
 test('getCaptionForChapter selects active caption cue cleanly', () => {
-  const s5 = CHAPTERS[3];
+  const s5 = CHAPTERS[4];
   assert.ok(getCaptionForChapter(s5, 0).includes('شهر برگشت'));
   assert.ok(getCaptionForChapter(s5, 13).includes('إِنِّي عَبْدُ اللَّهِ'));
   assert.ok(getCaptionForChapter(s5, 28).includes('وَبَرّاً'));
@@ -64,15 +68,22 @@ test('narrationTtsFa includes Persian/Arabic diacritics on all chapters and disa
     assert.ok(harakatRe.test(ch.narrationTtsFa), `missing diacritics in ${ch.id}`);
   }
   assert.ok(CHAPTERS[0].narrationTtsFa.includes('عیسی پِسَرِ مَرْیَم'));
-  assert.ok(CHAPTERS[9].narrationTtsFa.includes('عیسی پِسَرِ مَرْیَم'));
-  assert.ok(CHAPTERS[1].narrationTtsFa.includes('پُرْسِتارِه'));
-  assert.ok(CHAPTERS[5].narrationTtsFa.includes('گِلِ نَرْم'));
-  assert.ok(CHAPTERS[5].narrationTtsFa.includes('پَر می‌کِشید'));
-  assert.ok(CHAPTERS[7].narrationTtsFa.includes('سُفْرِه‌ای'));
-  assert.ok(CHAPTERS[8].narrationTtsFa.includes('بالا بُرْد'));
-  assert.ok(CHAPTERS[9].narrationTtsFa.includes('مِهْرِ'));
-  assert.ok(CHAPTERS[9].narrationTtsFa.includes('پَرَنْدِهٔ کوچولویِ گِلی'));
-  assert.ok(CHAPTERS[9].narrationTtsFa.includes('شَبِ شُما بِخَیْر و پُرْ اَز آرامِش'));
+  assert.ok(CHAPTERS[0].narrationTtsFa.includes('بَیْتُ‌الْمُقَدَّس'));
+  assert.ok(CHAPTERS[0].narrationTtsFa.includes('حَنِّه'));
+  assert.ok(!CHAPTERS[0].narrationFa.includes('زکریا'), 's1 should introduce Maryam before Zakariya appears in s2');
+  assert.ok(CHAPTERS[1].narrationTtsFa.includes('زَکَرِیّا'));
+  assert.ok(CHAPTERS[1].narrationTtsFa.includes('پَیامْبَرِ خُدا و اَز نَزْدیکانَش بود'));
+  assert.ok(!CHAPTERS[1].narrationFa.includes('شوهرخاله'), 's2 should use simpler wording than شوهرخاله');
+  assert.ok(CHAPTERS[1].narrationTtsFa.includes('غِیْرِفَصْل'));
+  assert.ok(CHAPTERS[10].narrationTtsFa.includes('عیسی پِسَرِ مَرْیَم'));
+  assert.ok(CHAPTERS[2].narrationTtsFa.includes('پُرْسِتارِه'));
+  assert.ok(CHAPTERS[6].narrationTtsFa.includes('گِلِ نَرْم'));
+  assert.ok(CHAPTERS[6].narrationTtsFa.includes('پَر می‌کِشید'));
+  assert.ok(CHAPTERS[8].narrationTtsFa.includes('سُفْرِه‌ای'));
+  assert.ok(CHAPTERS[9].narrationTtsFa.includes('بالا بُرْد'));
+  assert.ok(CHAPTERS[10].narrationTtsFa.includes('مِهْرِ'));
+  assert.ok(CHAPTERS[10].narrationTtsFa.includes('پَرَنْدِهٔ کوچولویِ گِلی'));
+  assert.ok(CHAPTERS[10].narrationTtsFa.includes('شَبِ شُما بِخَیْر و پُرْ اَز آرامِش'));
   for (const ch of CHAPTERS) {
     assert.equal(/بْنِ مَرْیَم|بن مریم/.test(ch.narrationTtsFa), false, `found بن مریم in ${ch.id}`);
     assert.equal(

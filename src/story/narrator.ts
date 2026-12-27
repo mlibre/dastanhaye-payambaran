@@ -1,9 +1,9 @@
 /**
  * Client-side narrator audio manager with instant offline-first playback and
  * 3 selectable voice packs (configured in App Settings only):
- * - 'gemini' (default): 10/10 chapters bundled offline (freshly regenerated in Iranian Persian)
- * - 'elevenlabs-female': 10/10 chapters bundled offline (female storyteller voice)
- * - 'elevenlabs': 10/10 chapters bundled offline (male storyteller voice)
+ * - 'gemini' (default): 11/11 chapters bundled offline (freshly regenerated in Iranian Persian)
+ * - 'elevenlabs-female': 10/11 chapters bundled offline (female storyteller voice)
+ * - 'elevenlabs': 10/11 chapters bundled offline (male storyteller voice)
  *
  * Offline MP3s are assigned directly to HTMLAudioElement.src so playback starts
  * instantaneously from local disk / APK assets without blob-fetching or showing
@@ -21,6 +21,7 @@ export interface VoiceOption {
 }
 
 const STORAGE_KEY = 'prophets_narrator_voice';
+const ALL_ELEVEN = new Set(['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11']);
 const ALL_TEN = new Set(['s2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11']);
 
 export const VOICE_OPTIONS: VoiceOption[] = [
@@ -28,7 +29,7 @@ export const VOICE_OPTIONS: VoiceOption[] = [
     id: 'gemini',
     labelFa: 'صدای قصه‌گو (کیفیت بالا)',
     descriptionFa: 'گویندهٔ پیش‌فرض با فارسی روان و متن کامل',
-    bundledChapters: ALL_TEN,
+    bundledChapters: ALL_ELEVEN,
   },
   {
     id: 'elevenlabs-female',
@@ -74,6 +75,7 @@ export interface NarratorCallbacks {
   onStatusChange?: (status: NarratorStatus, error?: string) => void;
   onProgress?: (currentTime: number, duration: number) => void;
   onEnded?: () => void;
+  onUnexpectedPause?: () => void;
 }
 
 export class StorybookNarrator {
@@ -87,6 +89,9 @@ export class StorybookNarrator {
   private loadingTimer: number | null = null;
   private callbacks: NarratorCallbacks;
   private disposed = false;
+  private playRequestId = 0;
+  private intentToPlay = false;
+  private programmaticPause = false;
 
   constructor(callbacks: NarratorCallbacks = {}, storyId = 'isa', voiceId: VoiceId = DEFAULT_VOICE_ID) {
     this.callbacks = callbacks;
@@ -112,6 +117,7 @@ export class StorybookNarrator {
     this.audio.addEventListener('ended', () => {
       if (this.disposed) return;
       this.clearLoadingTimer();
+      this.intentToPlay = false;
       this.setStatus('idle');
       this.callbacks.onEnded?.();
     });
@@ -119,14 +125,28 @@ export class StorybookNarrator {
     this.audio.addEventListener('playing', () => {
       if (this.disposed) return;
       this.clearLoadingTimer();
+      // If user clicked pause while play() was resolving, immediately honor pause.
+      if (!this.intentToPlay) {
+        this.pauseInternal();
+        this.setStatus('paused');
+        return;
+      }
       this.setStatus('playing');
     });
 
     this.audio.addEventListener('pause', () => {
       if (this.disposed) return;
       this.clearLoadingTimer();
-      if (this.status === 'playing') {
+      const wasProgrammatic = this.programmaticPause;
+      this.programmaticPause = false;
+      if (this.audio.ended) return;
+      if (this.status === 'playing' || this.status === 'loading') {
         this.setStatus('paused');
+      }
+      // Sync UI back to Play when audio pauses externally (OS focus loss, headset unplug, etc.)
+      if (!wasProgrammatic && this.intentToPlay && this.activeChapterId) {
+        this.intentToPlay = false;
+        this.callbacks.onUnexpectedPause?.();
       }
     });
 
@@ -135,8 +155,21 @@ export class StorybookNarrator {
       // Ignore empty src reset errors when stopping/switching
       if (!this.activeChapterId) return;
       this.clearLoadingTimer();
+      this.intentToPlay = false;
       this.setStatus('error', 'خطا در پخش فایل صوتی این فصل');
     });
+  }
+
+  private pauseInternal(): void {
+    this.programmaticPause = true;
+    try {
+      this.audio.pause();
+    } finally {
+      // Some browsers emit 'pause' synchronously, others asynchronously on a microtask.
+      queueMicrotask(() => {
+        this.programmaticPause = false;
+      });
+    }
   }
 
   private clearLoadingTimer(): void {
@@ -186,11 +219,14 @@ export class StorybookNarrator {
 
   async playChapter(chapterId: string, startAtSec = 0): Promise<void> {
     if (this.disposed) return;
+    const reqId = ++this.playRequestId;
+    this.intentToPlay = true;
     this.clearLoadingTimer();
     this.activeChapterId = chapterId;
 
     const src = this.getChapterSource(chapterId, this.voiceId);
     if (!src) {
+      this.intentToPlay = false;
       this.setStatus('error', 'فایل صوتی این فصل برای گویندهٔ انتخاب‌شده هنوز ذخیره نشده است.');
       return;
     }
@@ -202,7 +238,14 @@ export class StorybookNarrator {
       // Offline audio starts directly from local disk/APK assets.
       // Only show a loading indicator if playback somehow takes > 600ms.
       this.loadingTimer = window.setTimeout(() => {
-        if (!this.disposed && this.activeChapterId === chapterId && this.status !== 'playing' && this.status !== 'error') {
+        if (
+          !this.disposed &&
+          this.playRequestId === reqId &&
+          this.intentToPlay &&
+          this.activeChapterId === chapterId &&
+          this.status !== 'playing' &&
+          this.status !== 'error'
+        ) {
           this.setStatus('loading');
         }
       }, 600);
@@ -224,7 +267,7 @@ export class StorybookNarrator {
           this.audio.currentTime = safeStart;
         } else {
           const onMeta = () => {
-            if (!this.disposed && this.activeChapterId === chapterId) {
+            if (!this.disposed && this.playRequestId === reqId && this.activeChapterId === chapterId) {
               this.audio.currentTime = safeStart;
             }
           };
@@ -234,14 +277,26 @@ export class StorybookNarrator {
         this.audio.currentTime = 0;
       }
 
+      if (!this.intentToPlay || this.playRequestId !== reqId) {
+        this.clearLoadingTimer();
+        return;
+      }
+
       await this.audio.play();
+      if (this.disposed || this.playRequestId !== reqId) return;
+      if (!this.intentToPlay) {
+        this.pauseInternal();
+        this.setStatus('paused');
+      }
     } catch (err) {
-      if (this.disposed || this.activeChapterId !== chapterId) return;
+      if (this.disposed || this.playRequestId !== reqId || this.activeChapterId !== chapterId) return;
       this.clearLoadingTimer();
-      // AbortError happens naturally if user rapidly switches chapters
+      // AbortError happens naturally if user rapidly switches chapters or pauses while loading
       if (err instanceof DOMException && err.name === 'AbortError') return;
+      this.intentToPlay = false;
       if (err instanceof DOMException && err.name === 'NotAllowedError') {
         this.setStatus('paused');
+        this.callbacks.onUnexpectedPause?.();
         return;
       }
       const message = src.offline
@@ -251,34 +306,71 @@ export class StorybookNarrator {
     }
   }
 
+  seekTo(chapterId: string, timeSec: number): void {
+    if (this.disposed) return;
+    const safeTime = Math.max(0, timeSec);
+    const sourceKey = `${this.voiceId}:${chapterId}`;
+    if (this.activeSourceKey !== sourceKey) return;
+    if (this.audio.readyState >= 1) {
+      this.audio.currentTime = safeTime;
+    } else {
+      const onMeta = () => {
+        if (!this.disposed && this.activeSourceKey === sourceKey) {
+          this.audio.currentTime = safeTime;
+        }
+      };
+      this.audio.addEventListener('loadedmetadata', onMeta, { once: true });
+    }
+  }
+
   pause(): void {
     if (this.disposed) return;
+    this.playRequestId++;
+    this.intentToPlay = false;
     this.clearLoadingTimer();
-    this.audio.pause();
-    if (this.status === 'loading') {
+    this.pauseInternal();
+    if (this.status === 'loading' || this.status === 'playing') {
       this.setStatus('paused');
     }
   }
 
-  resume(): void {
+  resume(fallbackChapterId?: string, fallbackStartSec = 0): void {
     if (this.disposed) return;
-    if (!this.activeSourceKey && this.activeChapterId) {
-      void this.playChapter(this.activeChapterId, 0);
+    const targetChapterId = this.activeChapterId ?? fallbackChapterId ?? null;
+    if ((!this.activeSourceKey || this.status === 'error' || this.audio.ended) && targetChapterId) {
+      void this.playChapter(targetChapterId, this.audio.ended ? 0 : fallbackStartSec);
       return;
     }
+    if (!this.activeSourceKey) return;
+    const reqId = ++this.playRequestId;
+    this.intentToPlay = true;
     this.audio.muted = this.muted;
-    void this.audio.play().catch((err) => {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      this.setStatus('paused');
-    });
+    void this.audio
+      .play()
+      .then(() => {
+        if (this.disposed || this.playRequestId !== reqId) return;
+        if (!this.intentToPlay) {
+          this.pauseInternal();
+          this.setStatus('paused');
+        }
+      })
+      .catch((err) => {
+        if (this.disposed || this.playRequestId !== reqId) return;
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        this.intentToPlay = false;
+        this.setStatus('paused');
+        this.callbacks.onUnexpectedPause?.();
+      });
   }
 
   stop(): void {
     if (this.disposed) return;
+    this.playRequestId++;
+    this.intentToPlay = false;
     this.clearLoadingTimer();
     this.activeChapterId = null;
     this.activeSourceKey = null;
-    this.audio.pause();
+    this.pauseInternal();
     this.audio.removeAttribute('src');
     this.audio.load();
     this.setStatus('idle');
@@ -299,10 +391,12 @@ export class StorybookNarrator {
 
   dispose(): void {
     this.disposed = true;
+    this.playRequestId++;
+    this.intentToPlay = false;
     this.clearLoadingTimer();
     this.activeChapterId = null;
     this.activeSourceKey = null;
-    this.audio.pause();
+    this.pauseInternal();
     this.audio.removeAttribute('src');
     this.audio.load();
   }

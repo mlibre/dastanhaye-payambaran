@@ -1,4 +1,4 @@
-import { CHAPTER_ARTWORK } from './artwork.ts';
+import { STORY_COVER_IMAGE } from './artwork.ts';
 import { CHAPTERS } from './chapters.ts';
 
 export type StoryStatus = 'ready' | 'coming_soon';
@@ -24,7 +24,7 @@ export const STORIES: StoryEntry[] = [
     status: 'ready',
     chapterCount: CHAPTERS.length,
     durationLabelFa: 'حدود ۵ دقیقه',
-    coverImage: CHAPTER_ARTWORK.s1,
+    coverImage: STORY_COVER_IMAGE,
     accentHex: '#F3C87B',
   },
   {
