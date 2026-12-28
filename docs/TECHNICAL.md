@@ -9,7 +9,7 @@
 - **بدون موسیقی پس‌زمینه:** فقط صدای گوینده پخش می‌شود و هیچ موتور موسیقی محیطی در برنامه وجود ندارد.
 - **وفاداری دینی و بصری:** پوشش کامل موی حضرت مریم و زنان/دختران در صحنه‌ها، بدون تصویرسازی چهرهٔ پیامبران و فرشته، بدون صلیب و بدون عدد ثابت برای حواریون.
 - **مدیریت دکمهٔ بازگشت در اندروید:** هماهنگی `OnBackPressedCallback` در `MainActivity.java` با `history.pushState` / `popstate` در `App.tsx` و `StoryLibrary.tsx` برای برگشت بین صفحات داخلی (منابع → تنظیمات → کتابخانه و فهرست فصل‌ها → پخش‌کننده → کتابخانه) پیش از خروج از برنامه.
-- **خروجی اندروید و GitHub Actions:** بسته‌بندی‌شده با Capacitor 7 همراه با workflow خودکار برای ساخت APK در `.github/workflows/android-apk.yml`.
+- **خروجی اندروید، وب و GitHub Actions:** بسته‌بندی‌شده با Capacitor 7 همراه با workflow خودکار برای ساخت APK (`.github/workflows/android-apk.yml`) و انتشار نسخهٔ وب روی GitHub Pages (`.github/workflows/deploy-pages.yml`).
 
 ## ساختار اصلی پروژه
 ```text

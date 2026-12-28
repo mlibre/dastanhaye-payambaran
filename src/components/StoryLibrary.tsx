@@ -25,6 +25,26 @@ const AUTHORITATIVE_SOURCES: { titleFa: string; url?: string; domain?: string }[
     url: 'https://fa.wikishia.net',
     domain: 'fa.wikishia.net',
   },
+  {
+    titleFa: 'پژوهه',
+    url: 'https://pajoohe.ir',
+    domain: 'pajoohe.ir',
+  },
+  {
+    titleFa: 'اسلام کوئست',
+    url: 'https://www.islamquest.net',
+    domain: 'www.islamquest.net',
+  },
+  {
+    titleFa: 'کتابخانه مدرسه فقاهت',
+    url: 'https://lib.eshia.ir',
+    domain: 'lib.eshia.ir',
+  },
+  {
+    titleFa: 'پرتال جامع علوم و معارف قرآن',
+    url: 'https://quran.isca.ac.ir',
+    domain: 'quran.isca.ac.ir',
+  },
 ];
 
 interface StoryLibraryProps {
@@ -312,7 +332,7 @@ export function StoryLibrary({ onSelectStory }: StoryLibraryProps) {
                 <ChevronLeft className="h-4 w-4 text-[#e7d7ba]/70" />
               </button>
             ) : (
-              <ul className="flex flex-col gap-2.5">
+              <ul className="flex max-h-[55vh] flex-col gap-2.5 overflow-y-auto pl-1">
                 {AUTHORITATIVE_SOURCES.map((src) => (
                   <li key={src.titleFa}>
                     {src.url ? (

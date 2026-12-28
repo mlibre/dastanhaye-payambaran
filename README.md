@@ -10,7 +10,22 @@
 
 <br />
 
-<img src="src/assets/images/ch02_sanctum_garden.jpg" alt="نمای نخست از داستان حضرت عیسی پسرِ مریم" width="100%" />
+<a href="https://mlibre.github.io/dastanhaye-payambaran/">
+  <img src="src/assets/images/ch02_sanctum_garden.jpg" alt="نمای نخست از داستان حضرت عیسی پسرِ مریم" width="100%" />
+</a>
+
+<br />
+<br />
+
+<h3>
+  <a href="https://mlibre.github.io/dastanhaye-payambaran/">▶ ورود مستقیم به سایت و تماشای قصه‌ها</a>
+</h3>
+
+<p>
+  <a href="https://mlibre.github.io/dastanhaye-payambaran/"><strong>mlibre.github.io/dastanhaye-payambaran</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/mlibre/dastanhaye-payambaran/releases/latest/download/dastanhaye-payambaran-latest.apk">دانلود مستقیم آخرین نسخهٔ اندروید (APK)</a>
+</p>
 
 </div>
 
@@ -39,8 +54,8 @@
 
 ## دریافت و نصب روی گوشی اندروید
 
-۱. به بخش [آخرین نسخه‌ها (Releases)](https://github.com/mlibre/dastanhaye-payambaran/releases) بروید.  
-۲. جدیدترین فایل `.apk` را دانلود و روی گوشی خود نصب کنید.  
+۱. روی [**دانلود مستقیم آخرین نسخهٔ APK اندروید**](https://github.com/mlibre/dastanhaye-payambaran/releases/latest/download/dastanhaye-payambaran-latest.apk) بزنید تا جدیدترین نسخه به‌طور خودکار دانلود شود.  
+۲. فایل دانلودشده را روی گوشی خود نصب کنید.  
 ۳. برنامه را باز کنید و قصه را بدون نیاز به اینترنت بشنوید و تماشا کنید.
 
 ## منابع محتوایی
@@ -51,6 +66,10 @@
 - [دفتر حفظ و نشر آثار مقام معظم رهبری](https://farsi.khamenei.ir)
 - [ویکی‌فقه](https://fa.wikifeqh.ir/)
 - [ویکی‌شیعه](https://fa.wikishia.net)
+- [پژوهه](https://pajoohe.ir)
+- [اسلام کوئست](https://www.islamquest.net)
+- [کتابخانه مدرسه فقاهت](https://lib.eshia.ir)
+- [پرتال جامع علوم و معارف قرآن](https://quran.isca.ac.ir)
 
 *(این فهرست در داخل برنامه نیز از مسیر **تنظیمات ← منابع** در دسترس است.)*
 

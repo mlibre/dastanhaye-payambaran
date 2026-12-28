@@ -106,14 +106,16 @@ jobs:
             cp android/app/build/outputs/apk/debug/app-debug.apk "out-apk/$APK_NAME"
             echo "kind=Debug APK (تستی — هنوز امضای دائمی تنظیم نشده)" >> "$GITHUB_OUTPUT"
           fi
+          cp "out-apk/$APK_NAME" "out-apk/dastanhaye-payambaran-latest.apk"
           echo "path=out-apk/$APK_NAME" >> "$GITHUB_OUTPUT"
+          echo "latest_path=out-apk/dastanhaye-payambaran-latest.apk" >> "$GITHUB_OUTPUT"
           ls -lh out-apk/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: dastanhaye-payambaran-apk
-          path: out-apk/*.apk
+          path: ${{ steps.apk.outputs.path }}
           retention-days: 30
 
       - name: Publish APK to GitHub Releases
@@ -123,11 +125,12 @@ jobs:
           TAG="${{ steps.meta.outputs.tag }}"
           VERSION="${{ steps.meta.outputs.version }}"
           APK_PATH="${{ steps.apk.outputs.path }}"
+          LATEST_PATH="${{ steps.apk.outputs.latest_path }}"
           KIND="${{ steps.apk.outputs.kind }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK_PATH" --clobber
+            gh release upload "$TAG" "$APK_PATH" "$LATEST_PATH" --clobber
           else
-            gh release create "$TAG" "$APK_PATH" \
+            gh release create "$TAG" "$APK_PATH" "$LATEST_PATH" \
               --title "داستان‌های پیامبران — نسخه ${VERSION}" \
               --notes "نوع فایل: ${KIND}" \
               --generate-notes \
