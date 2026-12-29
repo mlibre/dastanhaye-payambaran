@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, Clock, ExternalLink, Play, Settings, Sparkles, X } from 'lucide-react';
-import { CHAPTER_ARTWORK } from '../story/artwork.ts';
-import { STORIES, StoryEntry } from '../story/catalog.ts';
+import { BookOpen, Check, ChevronLeft, ChevronRight, Clock, ExternalLink, Play, Settings, X } from 'lucide-react';
+import {
+  CHAPTER_ARTWORK,
+  preloadImageUrl,
+  preloadStoryArtworkBatch,
+  preloadStoryArtworkIdle,
+} from '../story/artwork.ts';
+import { getChaptersForStory, STORIES, StoryEntry } from '../story/catalog.ts';
 import { toPersianDigits } from '../story/format.ts';
 
 const AUTHORITATIVE_SOURCES: { titleFa: string; url?: string; domain?: string }[] = [
@@ -48,14 +53,42 @@ const AUTHORITATIVE_SOURCES: { titleFa: string; url?: string; domain?: string }[
 ];
 
 interface StoryLibraryProps {
+  featuredStoryId: string;
+  completedStoryIds: string[];
   onSelectStory: (storyId: string) => void;
 }
 
-export function StoryLibrary({ onSelectStory }: StoryLibraryProps) {
+export function StoryLibrary({
+  featuredStoryId,
+  completedStoryIds,
+  onSelectStory,
+}: StoryLibraryProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'main' | 'sources'>('main');
-  const featured = STORIES.find((s) => s.status === 'ready') ?? STORIES[0];
+
+  const readyStories = STORIES.filter((s) => s.status === 'ready');
+  const featured =
+    readyStories.find((s) => s.id === featuredStoryId) ?? readyStories[0] ?? STORIES[0];
+  const otherReady = readyStories.filter((s) => s.id !== featured.id);
   const upcoming = STORIES.filter((s) => s.status === 'coming_soon');
+  const completedSet = new Set(completedStoryIds);
+
+  // Eagerly preload & decode cover images and opening chapters of every ready story
+  // so clicking any story opens the painted opening scene instantaneously.
+  useEffect(() => {
+    for (const story of readyStories) {
+      preloadImageUrl(story.coverImage);
+      const ids = getChaptersForStory(story.id).map((ch) => ch.id);
+      preloadStoryArtworkBatch(ids, 2);
+    }
+    const featuredIds = getChaptersForStory(featured.id).map((ch) => ch.id);
+    preloadStoryArtworkIdle(featuredIds);
+  }, [featured.id]);
+
+  const warmStory = (storyId: string) => {
+    const ids = getChaptersForStory(storyId).map((ch) => ch.id);
+    preloadStoryArtworkBatch(ids, 3);
+  };
 
   const openSettings = () => {
     if (window.history.state?.screen !== 'settings') {
@@ -125,6 +158,10 @@ export function StoryLibrary({ onSelectStory }: StoryLibraryProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [showSettings, settingsTab]);
 
+  const lowerCardsCount = otherReady.length + upcoming.length;
+  const lowerGridCols =
+    lowerCardsCount === 2 ? 'sm:grid-cols-2' : lowerCardsCount === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3';
+
   return (
     <div
       dir="rtl"
@@ -147,7 +184,7 @@ export function StoryLibrary({ onSelectStory }: StoryLibraryProps) {
       </div>
 
       {/* Content */}
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between gap-6 px-5 py-7 sm:px-8 sm:py-10">
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between gap-5 px-5 py-5 sm:px-8 sm:py-7">
         {/* Header with subtle app settings button */}
         <header className="animate-fade-in-up relative flex flex-col items-center gap-2 text-center">
           <div className="flex w-full justify-end sm:pointer-events-none sm:absolute sm:inset-x-0 sm:top-0">
@@ -175,10 +212,15 @@ export function StoryLibrary({ onSelectStory }: StoryLibraryProps) {
           </h1>
         </header>
 
-        {/* Featured Story Card */}
-        <main className="animate-fade-in-up flex flex-col gap-6">
+        {/* Single Wide Featured Story Hero Card */}
+        <main className="animate-fade-in-up flex flex-col gap-5">
           <button
             type="button"
+            data-testid="featured-story-card"
+            data-story-id={featured.id}
+            onPointerEnter={() => warmStory(featured.id)}
+            onPointerDown={() => warmStory(featured.id)}
+            onFocus={() => warmStory(featured.id)}
             onClick={() => onSelectStory(featured.id)}
             className="group relative grid w-full overflow-hidden rounded-3xl border border-[#f3d89f]/35 bg-[#120d13]/82 text-right shadow-[0_24px_70px_rgba(0,0,0,0.68)] transition-all duration-300 hover:border-[#f3c87b]/70 hover:shadow-[0_24px_80px_rgba(243,200,123,0.18)] md:grid-cols-12 cursor-pointer"
           >
@@ -187,6 +229,7 @@ export function StoryLibrary({ onSelectStory }: StoryLibraryProps) {
               <img
                 src={featured.coverImage}
                 alt={featured.titleFa}
+                decoding="sync"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
               />
               <div
@@ -197,17 +240,15 @@ export function StoryLibrary({ onSelectStory }: StoryLibraryProps) {
                     'linear-gradient(to left, rgba(18,13,19,0.72) 0%, rgba(18,13,19,0.12) 45%, rgba(18,13,19,0) 100%)',
                 }}
               />
-              <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#120d10]/82 px-3 py-1 text-xs font-medium text-[#f8e1a9] border border-[#f3c87b]/40">
-                <Sparkles className="h-3.5 w-3.5 text-[#f3c87b]" />
-                <span>آمادهٔ پخش</span>
-              </span>
             </div>
 
             {/* Info column */}
             <div className="flex flex-col justify-between gap-4 p-6 md:col-span-5 md:p-7">
               <div className="flex flex-col gap-2.5">
-                <span className="font-arabic text-xl text-[#f7dca2]">{featured.arabicPhrase}</span>
-                <h2 className="font-arabic text-3xl font-bold text-[#fff7e6] sm:text-[34px] leading-snug">
+                <span className="font-arabic text-xl" style={{ color: featured.accentHex }}>
+                  {featured.arabicPhrase}
+                </span>
+                <h2 className="font-arabic text-3xl font-bold leading-snug text-[#fff7e6] sm:text-[34px]">
                   {featured.titleFa}
                 </h2>
                 <p className="text-sm leading-relaxed text-[#f2e5cb]/82">{featured.subtitleFa}</p>
@@ -231,33 +272,84 @@ export function StoryLibrary({ onSelectStory }: StoryLibraryProps) {
             </div>
           </button>
 
-          {/* Upcoming Stories Row */}
+          {/* Other Ready & Upcoming Stories Row */}
           <section className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5">
               <span className="h-px flex-1 bg-gradient-to-l from-[#f3c87b]/30 to-transparent" />
-              <span className="text-xs font-medium text-[#f3d89f]/80">قصه‌های بعدی در راه</span>
+              <span className="text-xs font-medium text-[#f3d89f]/80">دیگر قصه‌ها</span>
               <span className="h-px flex-1 bg-gradient-to-r from-[#f3c87b]/30 to-transparent" />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className={`grid grid-cols-1 gap-3 ${lowerGridCols}`}>
+              {otherReady.map((story: StoryEntry) => {
+                const isDone = completedSet.has(story.id);
+                return (
+                  <button
+                    key={story.id}
+                    type="button"
+                    data-story-id={story.id}
+                    onPointerEnter={() => warmStory(story.id)}
+                    onPointerDown={() => warmStory(story.id)}
+                    onFocus={() => warmStory(story.id)}
+                    onClick={() => onSelectStory(story.id)}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#f3d89f]/30 bg-[#120d13]/82 text-right transition-all duration-200 hover:border-[#f3c87b]/70 hover:shadow-[0_12px_34px_rgba(243,200,123,0.14)] cursor-pointer"
+                  >
+                    <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-black">
+                      <img
+                        src={story.coverImage}
+                        alt={story.titleFa}
+                        decoding="sync"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      />
+                      {isDone && (
+                        <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full border border-[#f3c87b]/40 bg-[#120d10]/84 px-2.5 py-0.5 text-[10px] font-medium text-[#f8e1a9]">
+                          <Check className="h-3 w-3 text-[#f3c87b]" />
+                          <span>دیده شده</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between gap-2 p-3.5">
+                      <div className="flex flex-col gap-1">
+                        <span className="font-arabic text-sm" style={{ color: story.accentHex }}>
+                          {story.arabicPhrase}
+                        </span>
+                        <h3 className="text-base font-semibold text-[#fff3dc]">{story.titleFa}</h3>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-[#ecdab8]/75">
+                        <span>{toPersianDigits(story.chapterCount)} فصل · {story.durationLabelFa}</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-[#f3c87b]">
+                          <Play className="h-3 w-3 fill-[#f3c87b]" />
+                          <span>پخش</span>
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+
               {upcoming.map((story: StoryEntry) => (
                 <div
                   key={story.id}
                   aria-disabled="true"
-                  className="flex flex-col justify-between gap-3 rounded-2xl border border-[#f3d89f]/16 bg-[#110c12]/66 p-4 text-right opacity-85"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-[#f3d89f]/16 bg-[#110c12]/66 text-right opacity-85"
                 >
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="font-arabic text-base"
-                        style={{ color: story.accentHex }}
-                      >
-                        {story.arabicPhrase}
-                      </span>
-                      <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] text-[#e7d7ba]/80">
-                        به‌زودی
-                      </span>
-                    </div>
+                  <div
+                    className="relative flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden"
+                    style={{
+                      background: `radial-gradient(ellipse 80% 75% at 50% 45%, ${story.accentHex}1f 0%, rgba(17,12,18,0.92) 78%)`,
+                    }}
+                  >
+                    <span
+                      className="font-arabic px-4 text-center text-xl opacity-80 sm:text-2xl"
+                      style={{ color: story.accentHex }}
+                    >
+                      {story.arabicPhrase}
+                    </span>
+                    <span className="absolute right-2.5 top-2.5 rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 text-[10px] text-[#e7d7ba]/85">
+                      به‌زودی
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between gap-1.5 p-3.5">
                     <h3 className="text-base font-semibold text-[#fff3dc]">{story.titleFa}</h3>
                     <p className="text-xs leading-relaxed text-[#e7d7ba]/68">{story.subtitleFa}</p>
                   </div>
@@ -273,7 +365,7 @@ export function StoryLibrary({ onSelectStory }: StoryLibraryProps) {
         </footer>
       </div>
 
-      {/* App Settings Modal — voice choice lives ONLY here */}
+      {/* App Settings Modal */}
       {showSettings && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#050307]/78 p-4 backdrop-blur-md"

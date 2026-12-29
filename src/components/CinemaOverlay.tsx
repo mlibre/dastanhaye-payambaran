@@ -15,11 +15,14 @@ import {
   X,
 } from 'lucide-react';
 import { CHAPTER_ARTWORK } from '../story/artwork.ts';
-import { ChapterSpec, CHAPTERS, getCaptionForChapter } from '../story/chapters.ts';
+import type { StoryEntry } from '../story/catalog.ts';
+import { ChapterSpec, getCaptionForChapter } from '../story/chapters.ts';
 import { formatTimeFa, toPersianDigits } from '../story/format.ts';
 import { NarratorStatus } from '../story/narrator.ts';
 
 interface CinemaOverlayProps {
+  story: StoryEntry;
+  chapters: ChapterSpec[];
   chapter: ChapterSpec;
   chapterIndex: number;
   progress: number; // 0..1 inside chapter
@@ -48,6 +51,8 @@ interface CinemaOverlayProps {
 }
 
 export function CinemaOverlay({
+  story,
+  chapters,
   chapter,
   chapterIndex,
   progress,
@@ -112,10 +117,10 @@ export function CinemaOverlay({
               className="font-arabic text-2xl tracking-wide text-[#f8e0a8] drop-shadow-[0_2px_18px_rgba(0,0,0,0.85)] sm:text-3xl"
               dir="rtl"
             >
-              «سَلَامٌ عَلَيَّ يَوْمَ وُلِدْتُ»
+              {story.arabicPhrase}
             </span>
             <span className="text-xs font-normal text-[#f5ead4]/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-              داستانی قرآنی دربارهٔ پیامبر مهربانی و نور
+              {story.openingSubtitleFa}
             </span>
           </div>
         </div>
@@ -136,7 +141,7 @@ export function CinemaOverlay({
               textShadow: '0 4px 28px rgba(0, 0, 0, 0.92), 0 2px 6px rgba(0, 0, 0, 0.95)',
             }}
           >
-            قصهٔ حضرت عیسی پسرِ مریم
+            {story.posterTitleFa}
           </h1>
 
           <div className="pointer-events-auto mt-1.5 flex flex-wrap items-center justify-center gap-3">
@@ -160,13 +165,15 @@ export function CinemaOverlay({
           </div>
 
           <span className="mt-1 text-[11px] text-[#efe0c4]/75 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
-            مدت زمان: حدود ۵ دقیقه · {toPersianDigits(CHAPTERS.length)} فصل پیوسته
+            مدت زمان: {story.durationLabelFa} · {toPersianDigits(chapters.length)} فصل پیوسته
           </span>
         </div>
 
         {/* Chapter Drawer available even from title screen */}
         {showDrawer && (
           <ChapterDrawer
+            story={story}
+            chapters={chapters}
             currentIndex={chapterIndex}
             onSelect={(idx) => {
               onSelectChapter(idx);
@@ -220,7 +227,7 @@ export function CinemaOverlay({
             className="pointer-events-auto whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium tabular-nums text-[#f6d58e] transition-colors hover:bg-[#1e1518]/75 hover:text-[#fff3da] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f3c87b]/60 sm:px-2.5 sm:text-sm cursor-pointer"
             style={{ textShadow: '0 2px 10px rgba(0,0,0,0.92)' }}
           >
-            {toPersianDigits(chapterIndex + 1)} / {toPersianDigits(CHAPTERS.length)}
+            {toPersianDigits(chapterIndex + 1)} / {toPersianDigits(chapters.length)}
           </button>
         </div>
       </header>
@@ -228,10 +235,10 @@ export function CinemaOverlay({
       {/* Center Closing Card when the story finishes naturally */}
       {hasEnded && (
         <div className="pointer-events-auto animate-fade-in-up mx-auto flex max-w-md flex-col items-center gap-4 rounded-2xl border border-[#f3d89f]/30 bg-[#100b0c]/75 px-8 py-7 text-center shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-xl">
-          <span className="font-arabic text-3xl text-[#f6d99a]">«سَلَامٌ عَلَيَّ»</span>
-          <h3 className="text-xl font-semibold text-[#fff4de]">پایان قصهٔ امشب</h3>
+          <span className="font-arabic text-3xl text-[#f6d99a]">{story.closingArabicPhrase}</span>
+          <h3 className="text-xl font-semibold text-[#fff4de]">{story.closingTitleFa}</h3>
           <p className="text-sm leading-relaxed text-[#f2e5cb]/85">
-            امیدواریم از قصهٔ مهربانی حضرت عیسی پسرِ مریم علیه‌السلام لذت برده باشید. شبِ شما آرام و پر از لبخند.
+            {story.closingMessageFa}
           </p>
           <div className="mt-1 flex items-center gap-3">
             <button
@@ -339,7 +346,7 @@ export function CinemaOverlay({
               <button
                 type="button"
                 onClick={onNext}
-                disabled={chapterIndex >= CHAPTERS.length - 1}
+                disabled={chapterIndex >= chapters.length - 1}
                 aria-label="فصل بعدی"
                 title="فصل بعدی"
                 className="flex h-8 w-8 items-center justify-center rounded-full text-[#f3e6cb] transition-colors hover:bg-[#f3d89f]/15 disabled:opacity-30 cursor-pointer"
@@ -348,9 +355,9 @@ export function CinemaOverlay({
               </button>
             </div>
 
-            {/* Chapter dot indicators */}
-            <div className="hidden items-center gap-1.5 sm:flex" role="tablist" aria-label="فصل‌های داستان">
-              {CHAPTERS.map((ch, idx) => {
+            {/* Chapter dot indicators — LTR order matching scrubber and transport buttons */}
+            <div dir="ltr" className="hidden items-center gap-1.5 sm:flex" role="tablist" aria-label="فصل‌های داستان">
+              {chapters.map((ch, idx) => {
                 const active = idx === chapterIndex;
                 return (
                   <button
@@ -411,6 +418,8 @@ export function CinemaOverlay({
       {/* Illustrated Chapter Selection Drawer */}
       {showDrawer && (
         <ChapterDrawer
+          story={story}
+          chapters={chapters}
           currentIndex={chapterIndex}
           onSelect={(idx) => {
             onSelectChapter(idx);
@@ -424,19 +433,31 @@ export function CinemaOverlay({
 }
 
 interface ChapterDrawerProps {
+  story: StoryEntry;
+  chapters: ChapterSpec[];
   currentIndex: number;
   onSelect: (index: number) => void;
   onClose: () => void;
 }
 
-function ChapterDrawer({ currentIndex, onSelect, onClose }: ChapterDrawerProps) {
+function ChapterDrawer({ story, chapters, currentIndex, onSelect, onClose }: ChapterDrawerProps) {
+  const showSummaryCard = chapters.length === 11;
+  const isTenChapters = chapters.length === 10;
+  const gridColsClass = showSummaryCard
+    ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+    : isTenChapters
+      ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5'
+      : 'grid-cols-2 sm:grid-cols-3';
+
   return (
     <div
       className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[#050307]/78 p-4 backdrop-blur-lg"
       onClick={onClose}
     >
       <div
-        className="animate-fade-in-up flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#f3d89f]/28 bg-[#120d10]/94 shadow-[0_24px_80px_rgba(0,0,0,0.8)]"
+        className={`animate-fade-in-up flex max-h-[88vh] w-full flex-col overflow-hidden rounded-2xl border border-[#f3d89f]/28 bg-[#120d10]/94 shadow-[0_24px_80px_rgba(0,0,0,0.8)] ${
+          showSummaryCard || isTenChapters ? 'max-w-5xl' : 'max-w-4xl'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[#f3d89f]/18 px-5 py-3.5 sm:px-6 sm:py-4">
@@ -454,8 +475,8 @@ function ChapterDrawer({ currentIndex, onSelect, onClose }: ChapterDrawerProps) 
           </button>
         </div>
 
-        <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto p-4 sm:grid-cols-3 sm:p-5 md:grid-cols-4">
-          {CHAPTERS.map((ch, idx) => {
+        <div className={`grid min-h-0 flex-1 auto-rows-max content-start gap-3 overflow-y-auto p-4 sm:p-5 ${gridColsClass}`}>
+          {chapters.map((ch, idx) => {
             const active = idx === currentIndex;
             return (
               <button
@@ -485,15 +506,17 @@ function ChapterDrawer({ currentIndex, onSelect, onClose }: ChapterDrawerProps) 
             );
           })}
 
-          {/* 12th balanced summary card for symmetrical 4×3 grid */}
-          <button
-            type="button"
-            onClick={() => onSelect(0)}
-            className="flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-xl border border-[#f3d89f]/25 bg-gradient-to-b from-[#1f1612] to-[#120d10] p-4 text-center transition-all hover:scale-[1.02] hover:border-[#f3c87b]/65 cursor-pointer"
-          >
-            <span className="font-arabic text-xl text-[#f7dca2]">«سَلَامٌ عَلَيَّ»</span>
-            <span className="text-xs font-semibold text-[#fff4de]">دیدن از آغاز تا پایان</span>
-          </button>
+          {/* 12th balanced summary card for symmetrical 4×3 grid on 11-chapter stories */}
+          {showSummaryCard && (
+            <button
+              type="button"
+              onClick={() => onSelect(0)}
+              className="flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-xl border border-[#f3d89f]/25 bg-gradient-to-b from-[#1f1612] to-[#120d10] p-4 text-center transition-all hover:scale-[1.02] hover:border-[#f3c87b]/65 cursor-pointer"
+            >
+              <span className="font-arabic text-xl text-[#f7dca2]">{story.closingArabicPhrase}</span>
+              <span className="text-xs font-semibold text-[#fff4de]">دیدن از آغاز تا پایان</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

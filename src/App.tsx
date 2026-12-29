@@ -2,8 +2,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CinemaOverlay } from './components/CinemaOverlay.tsx';
 import { StorybookFilm } from './components/StorybookFilm.tsx';
 import { StoryLibrary } from './components/StoryLibrary.tsx';
-import { CHAPTER_ARTWORK } from './story/artwork.ts';
-import { CHAPTERS } from './story/chapters.ts';
+import {
+  CHAPTER_ARTWORK,
+  preloadChapterArtwork,
+  preloadStoryArtworkBatch,
+  preloadStoryArtworkIdle,
+} from './story/artwork.ts';
+import { getChaptersForStory, getStoryById, STORIES } from './story/catalog.ts';
+import {
+  loadStoryProgress,
+  pickFeaturedStoryId,
+  recordFeaturedShown,
+  recordStoryCompleted,
+  recordStoryOpened,
+} from './story/progress.ts';
 import {
   DEFAULT_VOICE_ID,
   NarratorStatus,
@@ -14,8 +26,10 @@ import {
 interface StorybookDebugApi {
   getState: () => {
     view: 'library' | 'player';
+    storyId: string;
     chapterIndex: number;
     chapterId: string;
+    chapterCount: number;
     progress: number;
     hasStarted: boolean;
     hasEnded: boolean;
@@ -41,12 +55,25 @@ declare global {
   }
 }
 
+const CHAPTER_GAP_MS = 1000;
+
 export default function App() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const narratorRef = useRef<StorybookNarrator | null>(null);
   const idleTimerRef = useRef<number | null>(null);
+  const chapterGapTimerRef = useRef<number | null>(null);
 
+  const readyStoryIds = STORIES.filter((s) => s.status === 'ready').map((s) => s.id);
   const [view, setView] = useState<'library' | 'player'>('library');
+  const [featuredStoryId, setFeaturedStoryId] = useState<string>(() => {
+    const initial = pickFeaturedStoryId(readyStoryIds, loadStoryProgress());
+    if (initial) recordFeaturedShown(initial);
+    return initial;
+  });
+  const [completedStoryIds, setCompletedStoryIds] = useState<string[]>(
+    () => loadStoryProgress().completedStoryIds,
+  );
+  const [activeStoryId, setActiveStoryId] = useState<string>(() => featuredStoryId || 'isa');
   const [chapterIndex, setChapterIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [audioDuration, setAudioDuration] = useState<number>(0);
@@ -61,9 +88,13 @@ export default function App() {
   const [showDrawer, setShowDrawer] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const chapter = CHAPTERS[chapterIndex] ?? CHAPTERS[0];
+  const activeStory = getStoryById(activeStoryId);
+  const activeChapters = getChaptersForStory(activeStoryId);
+  const chapter = activeChapters[chapterIndex] ?? activeChapters[0];
   const effectiveDuration = narratorEnabled && audioDuration > 4 ? audioDuration : chapter.duration;
 
+  const activeStoryIdRef = useRef(activeStoryId);
+  const activeChaptersRef = useRef(activeChapters);
   const isPlayingRef = useRef(isPlaying);
   const chapterIndexRef = useRef(chapterIndex);
   const narratorEnabledRef = useRef(narratorEnabled);
@@ -73,6 +104,8 @@ export default function App() {
   const progressRef = useRef(progress);
   const showDrawerRef = useRef(showDrawer);
 
+  activeStoryIdRef.current = activeStoryId;
+  activeChaptersRef.current = activeChapters;
   isPlayingRef.current = isPlaying;
   chapterIndexRef.current = chapterIndex;
   narratorEnabledRef.current = narratorEnabled;
@@ -82,19 +115,27 @@ export default function App() {
   progressRef.current = progress;
   showDrawerRef.current = showDrawer;
 
-  // Preload next chapter image & narrator WAV quietly for seamless cinema transitions
+  // Preload next chapter image & narrator MP3 quietly for seamless cinema transitions
   const preloadNext = useCallback((currentIdx: number) => {
-    const next = CHAPTERS[currentIdx + 1];
+    const next = activeChaptersRef.current[currentIdx + 1];
     if (!next) return;
-    const img = new Image();
-    img.src = CHAPTER_ARTWORK[next.id];
+    preloadChapterArtwork(next.id);
     narratorRef.current?.preload(next.id);
+  }, []);
+
+  const clearChapterGap = useCallback(() => {
+    if (chapterGapTimerRef.current !== null) {
+      window.clearTimeout(chapterGapTimerRef.current);
+      chapterGapTimerRef.current = null;
+    }
   }, []);
 
   const advanceToChapter = useCallback(
     (nextIdx: number, autoPlay = true) => {
-      const clamped = Math.max(0, Math.min(CHAPTERS.length - 1, nextIdx));
-      const target = CHAPTERS[clamped];
+      clearChapterGap();
+      const chapters = activeChaptersRef.current;
+      const clamped = Math.max(0, Math.min(chapters.length - 1, nextIdx));
+      const target = chapters[clamped];
       chapterIndexRef.current = clamped;
       progressRef.current = 0;
       isPlayingRef.current = autoPlay;
@@ -119,7 +160,22 @@ export default function App() {
       }
       preloadNext(clamped);
     },
-    [preloadNext],
+    [clearChapterGap, preloadNext],
+  );
+
+  // Brief calm rest before auto-advancing so the next chapter never startles the listener
+  const scheduleNextChapter = useCallback(
+    (nextIdx: number) => {
+      clearChapterGap();
+      progressRef.current = 1;
+      setProgress(1);
+      chapterGapTimerRef.current = window.setTimeout(() => {
+        chapterGapTimerRef.current = null;
+        if (!isPlayingRef.current || !hasStartedRef.current) return;
+        advanceToChapter(nextIdx, true);
+      }, CHAPTER_GAP_MS);
+    },
+    [advanceToChapter, clearChapterGap],
   );
 
   // Initialize narrator engine once
@@ -142,9 +198,11 @@ export default function App() {
       onEnded: () => {
         if (!narratorEnabledRef.current || !isPlayingRef.current) return;
         const idx = chapterIndexRef.current;
-        if (idx < CHAPTERS.length - 1) {
-          advanceToChapter(idx + 1, true);
+        if (idx < activeChaptersRef.current.length - 1) {
+          scheduleNextChapter(idx + 1);
         } else {
+          const updated = recordStoryCompleted(activeStoryIdRef.current);
+          setCompletedStoryIds(updated.completedStoryIds);
           progressRef.current = 1;
           isPlayingRef.current = false;
           setProgress(1);
@@ -162,15 +220,16 @@ export default function App() {
     }, 'isa', DEFAULT_VOICE_ID);
     narratorRef.current = narrator;
 
-    // Quietly preload opening image & first chapter voice in background
+    // Quietly preload opening image in background
     const preload1 = new Image();
-    preload1.src = CHAPTER_ARTWORK[CHAPTERS[0].id];
+    preload1.src = CHAPTER_ARTWORK[getChaptersForStory('isa')[0].id];
 
     return () => {
+      clearChapterGap();
       narrator.dispose();
       narratorRef.current = null;
     };
-  }, [advanceToChapter]);
+  }, [clearChapterGap, scheduleNextChapter]);
 
   // Smooth cinema clock: updates progress smoothly at ~10Hz while CSS GPU
   // compositing interpolates Ken Burns pan/zoom seamlessly at 60fps.
@@ -206,9 +265,14 @@ export default function App() {
           const dur = Math.max(10, chapter.duration);
           const next = progressRef.current + dt / dur;
           if (next >= 1) {
-            if (chapterIndexRef.current < CHAPTERS.length - 1) {
-              advanceToChapter(chapterIndexRef.current + 1, true);
+            if (chapterIndexRef.current < activeChaptersRef.current.length - 1) {
+              if (chapterGapTimerRef.current === null) {
+                commitProgress(1, true);
+                scheduleNextChapter(chapterIndexRef.current + 1);
+              }
             } else {
+              const updated = recordStoryCompleted(activeStoryIdRef.current);
+              setCompletedStoryIds(updated.completedStoryIds);
               commitProgress(1, true);
               setIsPlaying(false);
               setHasEnded(true);
@@ -230,7 +294,7 @@ export default function App() {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [advanceToChapter, chapter.duration]);
+  }, [chapter.duration, scheduleNextChapter]);
 
   // Show controls briefly on mouse movement, auto-hide during serene playback
   const wakeControls = useCallback(() => {
@@ -268,7 +332,7 @@ export default function App() {
     setNarratorError(null);
     wakeControls();
     if (narratorEnabledRef.current) {
-      void narratorRef.current?.playChapter(CHAPTERS[idx].id, 0);
+      void narratorRef.current?.playChapter(activeChaptersRef.current[idx].id, 0);
     }
     preloadNext(idx);
   }, [preloadNext, wakeControls]);
@@ -289,11 +353,12 @@ export default function App() {
       setNarratorError(null);
       wakeControls();
       if (narratorEnabledRef.current) {
-        const ch = CHAPTERS[chapterIndexRef.current];
+        const ch = activeChaptersRef.current[chapterIndexRef.current];
         const startAt = progressRef.current * effectiveDurationRef.current;
         narratorRef.current?.resume(ch.id, startAt);
       }
     } else {
+      clearChapterGap();
       narratorRef.current?.pause();
       if (idleTimerRef.current !== null) {
         window.clearTimeout(idleTimerRef.current);
@@ -301,10 +366,11 @@ export default function App() {
       }
       setUiVisible(true);
     }
-  }, [advanceToChapter, handleStart, hasEnded, wakeControls]);
+  }, [advanceToChapter, clearChapterGap, handleStart, hasEnded, wakeControls]);
 
   const handleSeek = useCallback(
     (nextProgress: number) => {
+      clearChapterGap();
       const clamped = Math.max(0, Math.min(1, nextProgress));
       progressRef.current = clamped;
       setProgress(clamped);
@@ -318,25 +384,27 @@ export default function App() {
         }
       }
     },
-    [chapter.id],
+    [chapter.id, clearChapterGap],
   );
 
   const handleToggleNarrator = useCallback(() => {
+    clearChapterGap();
     const next = !narratorEnabledRef.current;
     narratorEnabledRef.current = next;
     setNarratorEnabled(next);
     narratorRef.current?.setMuted(!next);
     if (next && isPlayingRef.current && hasStartedRef.current) {
       void narratorRef.current?.playChapter(
-        CHAPTERS[chapterIndexRef.current].id,
+        activeChaptersRef.current[chapterIndexRef.current].id,
         progressRef.current * effectiveDurationRef.current,
       );
     } else if (!next) {
       narratorRef.current?.pause();
     }
-  }, []);
+  }, [clearChapterGap]);
 
   const returnToLibraryState = useCallback(() => {
+    clearChapterGap();
     narratorRef.current?.stop();
     isPlayingRef.current = false;
     hasStartedRef.current = false;
@@ -344,28 +412,49 @@ export default function App() {
     setHasStarted(false);
     setHasEnded(false);
     setShowDrawer(false);
+    const state = loadStoryProgress();
+    const ids = STORIES.filter((s) => s.status === 'ready').map((s) => s.id);
+    const nextFeatured = pickFeaturedStoryId(ids, state);
+    if (nextFeatured) {
+      recordFeaturedShown(nextFeatured);
+      setFeaturedStoryId(nextFeatured);
+    }
+    setCompletedStoryIds(state.completedStoryIds);
     setView('library');
-  }, []);
+  }, [clearChapterGap]);
 
   const handleOpenStory = useCallback((storyId: string) => {
-    if (storyId !== 'isa') return;
+    clearChapterGap();
+    const story = getStoryById(storyId);
+    if (story.id !== storyId || story.status !== 'ready') return;
+    const chapters = getChaptersForStory(storyId);
+    const chapterIds = chapters.map((ch) => ch.id);
+    preloadStoryArtworkBatch(chapterIds, 2);
+    preloadStoryArtworkIdle(chapterIds);
+    recordStoryOpened(storyId);
     if (window.history.state?.screen !== 'player' && window.history.state?.screen !== 'drawer') {
-      window.history.pushState({ screen: 'player' }, '');
+      window.history.pushState({ screen: 'player', storyId }, '');
+    } else {
+      window.history.replaceState({ ...window.history.state, screen: 'player', storyId }, '');
     }
+    activeStoryIdRef.current = storyId;
+    activeChaptersRef.current = chapters;
     chapterIndexRef.current = 0;
     progressRef.current = 0;
     hasStartedRef.current = false;
     isPlayingRef.current = false;
+    setActiveStoryId(storyId);
     setView('player');
     setChapterIndex(0);
     setProgress(0);
+    setAudioDuration(0);
     setHasStarted(false);
     setHasEnded(false);
     setIsPlaying(false);
     setShowDrawer(false);
     setNarratorError(null);
     setUiVisible(true);
-    narratorRef.current?.stop();
+    narratorRef.current?.setStory(storyId);
   }, []);
 
   const handleBackToLibrary = useCallback(() => {
@@ -411,7 +500,14 @@ export default function App() {
       window.history.replaceState({ screen: 'library' }, '');
     }
     const onPopState = (e: PopStateEvent) => {
-      const screen = (e.state as { screen?: string } | null)?.screen ?? 'library';
+      const state = (e.state as { screen?: string; storyId?: string } | null) ?? {};
+      const screen = state.screen ?? 'library';
+      if (state.storyId && getStoryById(state.storyId).status === 'ready') {
+        activeStoryIdRef.current = state.storyId;
+        activeChaptersRef.current = getChaptersForStory(state.storyId);
+        setActiveStoryId(state.storyId);
+        narratorRef.current?.setStory(state.storyId);
+      }
       if (screen === 'library' || screen === 'settings' || screen === 'sources') {
         returnToLibraryState();
       } else if (screen === 'player') {
@@ -448,7 +544,7 @@ export default function App() {
         e.preventDefault();
         handleTogglePlay();
       } else if (e.key === 'ArrowRight') {
-        if (chapterIndexRef.current < CHAPTERS.length - 1) {
+        if (chapterIndexRef.current < activeChaptersRef.current.length - 1) {
           advanceToChapter(chapterIndexRef.current + 1, isPlayingRef.current);
         }
       } else if (e.key === 'ArrowLeft') {
@@ -468,8 +564,10 @@ export default function App() {
     window.__storybookFilm = {
       getState: () => ({
         view,
+        storyId: activeStoryId,
         chapterIndex,
         chapterId: chapter.id,
+        chapterCount: activeChapters.length,
         progress,
         hasStarted,
         hasEnded,
@@ -502,6 +600,8 @@ export default function App() {
       delete window.__storybookFilm;
     };
   }, [
+    activeChapters.length,
+    activeStoryId,
     advanceToChapter,
     chapter.id,
     chapterIndex,
@@ -521,7 +621,13 @@ export default function App() {
   ]);
 
   if (view === 'library') {
-    return <StoryLibrary onSelectStory={handleOpenStory} />;
+    return (
+      <StoryLibrary
+        featuredStoryId={featuredStoryId}
+        completedStoryIds={completedStoryIds}
+        onSelectStory={handleOpenStory}
+      />
+    );
   }
 
   return (
@@ -542,6 +648,8 @@ export default function App() {
       />
 
       <CinemaOverlay
+        story={activeStory}
+        chapters={activeChapters}
         chapter={chapter}
         chapterIndex={chapterIndex}
         progress={progress}

@@ -11,13 +11,26 @@ import ch09 from '../assets/images/ch09_heavenly_table_1797881596841.jpg';
 import ch10 from '../assets/images/ch10_peaceful_ascension_1797881596111.jpg';
 import ch11 from '../assets/images/ch11_lasting_memories_1797881598595.jpg';
 
+import yNinevehMorning from '../assets/images/yunus_nineveh_morning_1798489193497.jpg';
+import yNinevehTwilight from '../assets/images/yunus_y1_nineveh_1798487745570.jpg';
+import yDistantHearts from '../assets/images/yunus_distant_hearts_1798489193719.jpg';
+import yLeavingRoad from '../assets/images/yunus_leaving_road_1798489195006.jpg';
+import yRepentance from '../assets/images/yunus_nineveh_repentance_v2_1798489208387.jpg';
+import yShipStorm from '../assets/images/yunus_y2_ship_storm_1798487746309.jpg';
+import yWhalePrayer from '../assets/images/yunus_y3_whale_prayer_1798487746634.jpg';
+import yDawnShore from '../assets/images/yunus_y4_dawn_shore_1798487747382.jpg';
+import yGourdShade from '../assets/images/yunus_y5_gourd_shade_1798487749774.jpg';
+import yReturnNineveh from '../assets/images/yunus_y6_return_nineveh_1798487747982.jpg';
+
 /**
  * Story card cover artwork shown on the library screen.
  */
 export const STORY_COVER_IMAGE: string = ch01;
+export const YOUNUS_COVER_IMAGE: string = yWhalePrayer;
 
 /**
- * Static ES imports for all 11 bespoke hand-painted chapter illustrations.
+ * Static ES imports for all bespoke hand-painted chapter illustrations
+ * across both stories (Isa s1-s11 and Yunus y1-y10).
  * Bundled reliably by Vite for both development and production builds.
  */
 export const CHAPTER_ARTWORK: Record<string, string> = {
@@ -32,5 +45,57 @@ export const CHAPTER_ARTWORK: Record<string, string> = {
   s9: ch09,
   s10: ch10,
   s11: ch11,
+  y1: yNinevehMorning,
+  y2: yNinevehTwilight,
+  y3: yDistantHearts,
+  y4: yLeavingRoad,
+  y5: yRepentance,
+  y6: yShipStorm,
+  y7: yWhalePrayer,
+  y8: yDawnShore,
+  y9: yGourdShade,
+  y10: yReturnNineveh,
 };
 
+/**
+ * Persistent decoded image cache so preloaded paintings are never evicted
+ * before the player renders them — making story opening instant with zero flicker.
+ */
+const decodedCache = new Map<string, HTMLImageElement>();
+
+export function preloadImageUrl(url: string | undefined): void {
+  if (!url || typeof window === 'undefined' || decodedCache.has(url)) return;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
+  decodedCache.set(url, img);
+  void img.decode?.().catch(() => {});
+}
+
+export function preloadChapterArtwork(chapterId: string): void {
+  preloadImageUrl(CHAPTER_ARTWORK[chapterId]);
+}
+
+export function preloadStoryArtworkBatch(chapterIds: string[], limit?: number): void {
+  const list = typeof limit === 'number' ? chapterIds.slice(0, limit) : chapterIds;
+  for (const id of list) {
+    preloadChapterArtwork(id);
+  }
+}
+
+export function preloadStoryArtworkIdle(chapterIds: string[]): void {
+  if (typeof window === 'undefined') return;
+  const run = () => {
+    for (const id of chapterIds) {
+      preloadChapterArtwork(id);
+    }
+  };
+  const win = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(run, { timeout: 1500 });
+  } else {
+    window.setTimeout(run, 180);
+  }
+}

@@ -17,14 +17,17 @@ export interface VoiceOption {
   bundledChapters: Set<string>;
 }
 
-const ALL_ELEVEN = new Set(['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11']);
+const ALL_BUNDLED = new Set([
+  's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11',
+  'y1', 'y2', 'y3', 'y4', 'y5', 'y6', 'y7', 'y8', 'y9', 'y10',
+]);
 
 export const VOICE_OPTIONS: VoiceOption[] = [
   {
     id: 'gemini',
     labelFa: 'صدای قصه‌گو (کیفیت بالا)',
     descriptionFa: 'گویندهٔ پیش‌فرض با فارسی روان و متن کامل',
-    bundledChapters: ALL_ELEVEN,
+    bundledChapters: ALL_BUNDLED,
   },
 ];
 
@@ -168,6 +171,13 @@ export class StorybookNarrator {
     return null;
   }
 
+  setStory(storyId: string): void {
+    if (this.storyId === storyId) return;
+    this.storyId = storyId;
+    this.stop();
+    this.activeSourceKey = null;
+  }
+
   setVoice(voiceId: VoiceId): void {
     if (this.voiceId === voiceId) return;
     this.voiceId = voiceId;
@@ -198,7 +208,7 @@ export class StorybookNarrator {
       return;
     }
 
-    const sourceKey = `${this.voiceId}:${chapterId}`;
+    const sourceKey = `${this.storyId}:${this.voiceId}:${chapterId}`;
     const isSameSource = this.activeSourceKey === sourceKey && Boolean(this.audio.src);
 
     if (src.offline) {
@@ -276,7 +286,7 @@ export class StorybookNarrator {
   seekTo(chapterId: string, timeSec: number): void {
     if (this.disposed) return;
     const safeTime = Math.max(0, timeSec);
-    const sourceKey = `${this.voiceId}:${chapterId}`;
+    const sourceKey = `${this.storyId}:${this.voiceId}:${chapterId}`;
     if (this.activeSourceKey !== sourceKey) return;
     if (this.audio.readyState >= 1) {
       this.audio.currentTime = safeTime;

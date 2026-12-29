@@ -7,6 +7,11 @@ import {
   findChapterAtTime,
   getCaptionForChapter,
 } from './chapters.ts';
+import {
+  YOUNUS_CHAPTERS,
+  YOUNUS_DURATION_SEC,
+  findYounusChapterAtTime,
+} from './younus.ts';
 
 test('chapters form a contiguous 0..334s timeline with unique IDs', () => {
   assert.equal(CHAPTERS.length, 11);
@@ -122,4 +127,143 @@ test('evaluateShotFrame interpolates smoothly and clamps progress between 0 and 
   assert.equal(overflow.scale, atEnd.scale);
   assert.ok(atMid.scale > atStart.scale && atMid.scale < atEnd.scale);
 });
+
+test('younus chapters form a contiguous 0..372s timeline with globally unique IDs', () => {
+  assert.equal(YOUNUS_CHAPTERS.length, 10);
+  assert.equal(YOUNUS_CHAPTERS[0].start, 0);
+  assert.equal(YOUNUS_CHAPTERS[0].id, 'y1');
+  assert.equal(YOUNUS_CHAPTERS[YOUNUS_CHAPTERS.length - 1].end, YOUNUS_DURATION_SEC);
+
+  const ids = new Set<string>(CHAPTERS.map((c) => c.id));
+  for (let i = 0; i < YOUNUS_CHAPTERS.length; i++) {
+    const ch = YOUNUS_CHAPTERS[i];
+    assert.equal(ch.index, i);
+    assert.equal(ids.has(ch.id), false, `duplicate id ${ch.id}`);
+    ids.add(ch.id);
+    assert.equal(ch.duration, ch.end - ch.start);
+    assert.ok(ch.duration > 0);
+    if (i > 0) {
+      assert.equal(ch.start, YOUNUS_CHAPTERS[i - 1].end, `gap between ${YOUNUS_CHAPTERS[i - 1].id} and ${ch.id}`);
+    }
+  }
+  assert.equal(findYounusChapterAtTime(0).chapter.id, 'y1');
+  assert.equal(findYounusChapterAtTime(YOUNUS_CHAPTERS[0].end - 0.01).chapter.id, 'y1');
+  assert.equal(findYounusChapterAtTime(YOUNUS_CHAPTERS[0].end).chapter.id, 'y2');
+  assert.equal(findYounusChapterAtTime(YOUNUS_DURATION_SEC).chapter.id, 'y10');
+  assert.equal(findYounusChapterAtTime(-2).chapter.id, 'y1');
+});
+
+test('younus narrationTtsFa passes diacritics, standalone بِ, homographs, linear chronology, and religious fidelity checks', () => {
+  const harakatRe = /[\u064e\u064f\u0650\u0651\u0652]/;
+  for (const ch of YOUNUS_CHAPTERS) {
+    assert.ok(ch.narrationTtsFa.length > 40, `missing narrationTtsFa in ${ch.id}`);
+    assert.ok(harakatRe.test(ch.narrationTtsFa), `missing diacritics in ${ch.id}`);
+    assert.equal(
+      /(?:^|[\s«(])(?:بِه|به)(?=$|[\s.,!؟؛»)])/.test(ch.narrationTtsFa),
+      false,
+      `found standalone بِه/به in ${ch.id} narrationTtsFa (use بِ instead)`,
+    );
+    assert.equal(
+      /دنباله‌دار|دُنْبالِه‌دار/.test(ch.narrationFa + ' ' + ch.narrationTtsFa),
+      false,
+      `found literal دنباله‌دار in ${ch.id}`,
+    );
+    assert.equal(
+      /یادت هست اول|اولِ قصه چه|درست مثل اولِ قصه|برگردیم به سال‌ها قبل/.test(
+        ch.subtitleFa + ' ' + ch.narrationFa + ' ' + ch.captions.map((c) => c.text).join(' '),
+      ),
+      false,
+      `found flash-forward/flashback wording in ${ch.id}`,
+    );
+    assert.equal(
+      /صلیب|جسد|قبر|خون/.test(ch.narrationFa + ' ' + ch.narrationTtsFa + ' ' + ch.captions.map((c) => c.text).join(' ')),
+      false,
+      `found restricted wording in ${ch.id}`,
+    );
+  }
+  assert.ok(YOUNUS_CHAPTERS[0].narrationTtsFa.includes('نِیْنَوا'));
+  assert.ok(YOUNUS_CHAPTERS[1].narrationFa.includes('سی و سه سال'));
+  assert.ok(YOUNUS_CHAPTERS[3].arabicPhrase.includes('مُغَاضِبًا'));
+  assert.ok(YOUNUS_CHAPTERS[4].arabicPhrase.includes('إِلَّا قَوْمَ يُونُسَ'));
+  assert.ok(YOUNUS_CHAPTERS[5].narrationTtsFa.includes('قُرْعِه'));
+  assert.ok(YOUNUS_CHAPTERS[6].narrationTtsFa.includes('ذُوالنّون'));
+  assert.ok(YOUNUS_CHAPTERS[6].narrationTtsFa.includes('لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ'));
+  assert.ok(YOUNUS_CHAPTERS[7].narrationTtsFa.includes('فَاسْتَجَبْنَا لَهُ'));
+  assert.ok(YOUNUS_CHAPTERS[7].narrationTtsFa.includes('پُرْ اَز شُکْر'));
+  assert.ok(YOUNUS_CHAPTERS[8].arabicPhrase.includes('يَقْطِينٍ'));
+  assert.ok(YOUNUS_CHAPTERS[9].narrationFa.includes('صد هزار نفر'));
+});
+
+test('pickFeaturedStoryId resumes unfinished story and rotates through unseen stories when completed', async () => {
+  const { pickFeaturedStoryId } = await import('./progress.ts');
+  const ready = ['isa', 'younus'];
+
+  // Fresh user sees first ready story
+  assert.equal(
+    pickFeaturedStoryId(ready, {
+      lastOpenedStoryId: null,
+      completedStoryIds: [],
+      lastFeaturedStoryId: null,
+    }),
+    'isa',
+  );
+
+  // User started younus and did NOT finish it -> stays on younus
+  assert.equal(
+    pickFeaturedStoryId(ready, {
+      lastOpenedStoryId: 'younus',
+      completedStoryIds: [],
+      lastFeaturedStoryId: 'younus',
+    }),
+    'younus',
+  );
+
+  // User finished isa -> shows unseen story (younus)
+  assert.equal(
+    pickFeaturedStoryId(ready, {
+      lastOpenedStoryId: 'isa',
+      completedStoryIds: ['isa'],
+      lastFeaturedStoryId: 'isa',
+    }),
+    'younus',
+  );
+
+  // With 3 ready stories where isa is completed -> rotates between younus and nooh
+  assert.equal(
+    pickFeaturedStoryId(['isa', 'younus', 'nooh'], {
+      lastOpenedStoryId: 'isa',
+      completedStoryIds: ['isa'],
+      lastFeaturedStoryId: 'younus',
+    }),
+    'nooh',
+  );
+  assert.equal(
+    pickFeaturedStoryId(['isa', 'younus', 'nooh'], {
+      lastOpenedStoryId: 'isa',
+      completedStoryIds: ['isa'],
+      lastFeaturedStoryId: 'nooh',
+    }),
+    'younus',
+  );
+
+  // When all stories are completed -> rotates past lastFeaturedStoryId
+  assert.equal(
+    pickFeaturedStoryId(ready, {
+      lastOpenedStoryId: 'younus',
+      completedStoryIds: ['isa', 'younus'],
+      lastFeaturedStoryId: 'younus',
+    }),
+    'isa',
+  );
+  assert.equal(
+    pickFeaturedStoryId(ready, {
+      lastOpenedStoryId: 'isa',
+      completedStoryIds: ['isa', 'younus'],
+      lastFeaturedStoryId: 'isa',
+    }),
+    'younus',
+  );
+});
+
+
 

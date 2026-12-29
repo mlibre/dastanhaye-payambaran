@@ -5,6 +5,9 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import { CHAPTERS } from './src/story/chapters.ts';
+import { YOUNUS_CHAPTERS } from './src/story/younus.ts';
+
+const ALL_CHAPTERS = [...CHAPTERS, ...YOUNUS_CHAPTERS];
 
 dotenv.config();
 
@@ -127,7 +130,7 @@ async function startServer(): Promise<void> {
   // Streams or returns cached Persian TTS WAV narration for a validated chapter ID.
   app.get('/api/narrate/:chapterId', async (req, res) => {
     const chapterId = String(req.params.chapterId || '').trim();
-    const chapter = CHAPTERS.find((c) => c.id === chapterId);
+    const chapter = ALL_CHAPTERS.find((c) => c.id === chapterId);
     if (!chapter) {
       res.status(404).json({ error: 'Unknown chapter ID.' });
       return;

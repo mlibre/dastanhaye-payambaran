@@ -149,6 +149,7 @@ export function StorybookFilm({ chapter, progress, isPlaying, onCanvasClick }: S
         <img
           src={currentArt}
           alt={chapter.titleFa}
+          decoding="sync"
           className={`relative h-full w-full object-center select-none will-change-transform ${
             isPortrait ? 'object-contain' : 'object-cover'
           }`}
