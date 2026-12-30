@@ -16,7 +16,7 @@ import yNinevehTwilight from '../assets/images/yunus_y1_nineveh_1798487745570.jp
 import yDistantHearts from '../assets/images/yunus_distant_hearts_1798489193719.jpg';
 import yLeavingRoad from '../assets/images/yunus_leaving_road_1798489195006.jpg';
 import yRepentance from '../assets/images/yunus_nineveh_repentance_v2_1798489208387.jpg';
-import yShipStorm from '../assets/images/yunus_y2_ship_storm_1798487746309.jpg';
+import yShipStorm from '../assets/images/yunus_y6_ship_original_style_1798612992245.jpg';
 import yWhalePrayer from '../assets/images/yunus_y3_whale_prayer_1798487746634.jpg';
 import yDawnShore from '../assets/images/yunus_y4_dawn_shore_1798487747382.jpg';
 import yGourdShade from '../assets/images/yunus_y5_gourd_shade_1798487749774.jpg';
