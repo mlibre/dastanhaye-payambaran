@@ -228,7 +228,7 @@ export const NOOH_CHAPTERS: ChapterSpec[] = [
     start: 366,
     end: 411,
     duration: 45,
-    titleFa: 'زمینِ تازه و یادگاریِ شکرگزاری',
+    titleFa: 'زمینِ تازه و شکرِ خدا',
     subtitleFa: 'پایانِ قصه: صبر، شکرگزاری و درستکاری',
     arabicPhrase: 'إِنَّهُ كَانَ عَبْدًا شَكُورًا',
     arabicMeaningFa: 'او بنده‌ای بسیار سپاسگزار بود',

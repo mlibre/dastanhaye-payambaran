@@ -31,7 +31,7 @@ import nBoardingAnimals from '../assets/images/nooh_n6_camel_pair_1798714362771.
 import nSonFarHill from '../assets/images/nooh_n7_ark_scale_1798715318758.jpg';
 import nArkWaves from '../assets/images/nooh_n8_ark_waves_1798713113873.jpg';
 import nMountJudi from '../assets/images/nooh_n9_clean_1798713156144.jpg';
-import nNewEarth from '../assets/images/nooh_n10_meadow_only_1798714515459.jpg';
+import nNewEarth from '../assets/images/nooh_n10_covered_family_1798716266646.jpg';
 
 /**
  * Story card cover artwork shown on the library screen.
