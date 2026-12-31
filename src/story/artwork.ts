@@ -22,15 +22,27 @@ import yDawnShore from '../assets/images/yunus_y4_dawn_shore_1798487747382.jpg';
 import yGourdShade from '../assets/images/yunus_y5_gourd_shade_1798487749774.jpg';
 import yReturnNineveh from '../assets/images/yunus_y6_return_nineveh_1798487747982.jpg';
 
+import nAncientDawn from '../assets/images/nooh_n1_fullbleed_1798713111245.jpg';
+import nPatientCalling from '../assets/images/nooh_n2_covered_v2_1798713112723.jpg';
+import nSmallGroup from '../assets/images/nooh_n3_covered_v2_1798713111716.jpg';
+import nDivineCommand from '../assets/images/nooh_n4_tall_1798715299444.jpg';
+import nBuildingArk from '../assets/images/nooh_n5_building_ark_1798713094585.jpg';
+import nBoardingAnimals from '../assets/images/nooh_n6_camel_pair_1798714362771.jpg';
+import nSonFarHill from '../assets/images/nooh_n7_ark_scale_1798715318758.jpg';
+import nArkWaves from '../assets/images/nooh_n8_ark_waves_1798713113873.jpg';
+import nMountJudi from '../assets/images/nooh_n9_clean_1798713156144.jpg';
+import nNewEarth from '../assets/images/nooh_n10_meadow_only_1798714515459.jpg';
+
 /**
  * Story card cover artwork shown on the library screen.
  */
 export const STORY_COVER_IMAGE: string = ch01;
 export const YOUNUS_COVER_IMAGE: string = yWhalePrayer;
+export const NOOH_COVER_IMAGE: string = nArkWaves;
 
 /**
  * Static ES imports for all bespoke hand-painted chapter illustrations
- * across both stories (Isa s1-s11 and Yunus y1-y10).
+ * across all stories (Isa s1-s11, Yunus y1-y10, and Nuh n1-n10).
  * Bundled reliably by Vite for both development and production builds.
  */
 export const CHAPTER_ARTWORK: Record<string, string> = {
@@ -55,6 +67,16 @@ export const CHAPTER_ARTWORK: Record<string, string> = {
   y8: yDawnShore,
   y9: yGourdShade,
   y10: yReturnNineveh,
+  n1: nAncientDawn,
+  n2: nPatientCalling,
+  n3: nSmallGroup,
+  n4: nDivineCommand,
+  n5: nBuildingArk,
+  n6: nBoardingAnimals,
+  n7: nSonFarHill,
+  n8: nArkWaves,
+  n9: nMountJudi,
+  n10: nNewEarth,
 };
 
 /**

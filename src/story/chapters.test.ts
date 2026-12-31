@@ -12,6 +12,11 @@ import {
   YOUNUS_DURATION_SEC,
   findYounusChapterAtTime,
 } from './younus.ts';
+import {
+  NOOH_CHAPTERS,
+  NOOH_DURATION_SEC,
+  findNoohChapterAtTime,
+} from './nooh.ts';
 
 test('chapters form a contiguous 0..334s timeline with unique IDs', () => {
   assert.equal(CHAPTERS.length, 11);
@@ -264,6 +269,85 @@ test('pickFeaturedStoryId resumes unfinished story and rotates through unseen st
     'younus',
   );
 });
+
+test('nooh chapters form a contiguous timeline with globally unique IDs', () => {
+  assert.equal(NOOH_CHAPTERS.length, 10);
+  assert.equal(NOOH_CHAPTERS[0].start, 0);
+  assert.equal(NOOH_CHAPTERS[0].id, 'n1');
+  assert.equal(NOOH_CHAPTERS[NOOH_CHAPTERS.length - 1].end, NOOH_DURATION_SEC);
+
+  const ids = new Set<string>([
+    ...CHAPTERS.map((c) => c.id),
+    ...YOUNUS_CHAPTERS.map((c) => c.id),
+  ]);
+  for (let i = 0; i < NOOH_CHAPTERS.length; i++) {
+    const ch = NOOH_CHAPTERS[i];
+    assert.equal(ch.index, i);
+    assert.equal(ids.has(ch.id), false, `duplicate id ${ch.id}`);
+    ids.add(ch.id);
+    assert.equal(ch.duration, ch.end - ch.start);
+    assert.ok(ch.duration > 0);
+    if (i > 0) {
+      assert.equal(ch.start, NOOH_CHAPTERS[i - 1].end, `gap between ${NOOH_CHAPTERS[i - 1].id} and ${ch.id}`);
+    }
+  }
+  assert.equal(findNoohChapterAtTime(0).chapter.id, 'n1');
+  assert.equal(findNoohChapterAtTime(NOOH_CHAPTERS[0].end - 0.01).chapter.id, 'n1');
+  assert.equal(findNoohChapterAtTime(NOOH_CHAPTERS[0].end).chapter.id, 'n2');
+  assert.equal(findNoohChapterAtTime(NOOH_DURATION_SEC).chapter.id, 'n10');
+  assert.equal(findNoohChapterAtTime(-2).chapter.id, 'n1');
+});
+
+test('nooh narrationTtsFa passes diacritics, standalone بِ, موج pronunciation, linear chronology, and religious fidelity checks', () => {
+  const harakatRe = /[\u064e\u064f\u0650\u0651\u0652]/;
+  for (const ch of NOOH_CHAPTERS) {
+    assert.ok(ch.narrationTtsFa.length > 40, `missing narrationTtsFa in ${ch.id}`);
+    assert.ok(harakatRe.test(ch.narrationTtsFa), `missing diacritics in ${ch.id}`);
+    assert.equal(
+      /(?:^|[\s«(])(?:بِه|به)(?=$|[\s.,!؟؛»)])/.test(ch.narrationTtsFa),
+      false,
+      `found standalone بِه/به in ${ch.id} narrationTtsFa (use بِ instead)`,
+    );
+    assert.equal(
+      /مَوْج/.test(ch.narrationTtsFa),
+      false,
+      `found مَوْج instead of مُوْج in ${ch.id} narrationTtsFa`,
+    );
+    assert.equal(
+      /دنباله‌دار|دُنْبالِه‌دار/.test(ch.narrationFa + ' ' + ch.narrationTtsFa),
+      false,
+      `found literal دنباله‌دار in ${ch.id}`,
+    );
+    assert.equal(
+      /یادت هست اول|اولِ قصه چه|درست مثل اولِ قصه|برگردیم به سال‌ها قبل/.test(
+        ch.subtitleFa + ' ' + ch.narrationFa + ' ' + ch.captions.map((c) => c.text).join(' '),
+      ),
+      false,
+      `found flash-forward/flashback wording in ${ch.id}`,
+    );
+    assert.equal(
+      /صلیب|جسد|قبر|خون|سنگسار|غرق|بن مریم|اولوالعزم|اُوْلُوالْعَزْم/.test(
+        ch.subtitleFa + ' ' + ch.narrationFa + ' ' + ch.narrationTtsFa + ' ' + ch.captions.map((c) => c.text).join(' '),
+      ),
+      false,
+      `found restricted wording in ${ch.id}`,
+    );
+  }
+  assert.ok(NOOH_CHAPTERS[0].narrationTtsFa.includes('کِتاب و شَریعَت'));
+  assert.ok(NOOH_CHAPTERS[1].narrationFa.includes('نهصد و پنجاه سال'));
+  assert.ok(NOOH_CHAPTERS[2].narrationTtsFa.includes('والِیِه'));
+  assert.ok(NOOH_CHAPTERS[2].narrationFa.includes('سام و حام و یافث'));
+  assert.ok(NOOH_CHAPTERS[3].arabicPhrase.includes('اصْنَعِ الْفُلْكَ'));
+  assert.ok(NOOH_CHAPTERS[5].narrationTtsFa.includes('تَنّورِ'));
+  assert.ok(NOOH_CHAPTERS[6].narrationTtsFa.includes('کَنْعان'));
+  assert.ok(NOOH_CHAPTERS[6].narrationTtsFa.includes('مُوْجْهایِ بُلَنْد'));
+  assert.ok(NOOH_CHAPTERS[6].narrationTtsFa.includes('پِیْوَنْدِ'));
+  assert.equal(/پَیْوَنْد/.test(NOOH_CHAPTERS[6].narrationTtsFa), false);
+  assert.ok(NOOH_CHAPTERS[7].narrationTtsFa.includes('مُوْجْهایِ بُلَنْدِ کوه‌مانَند'));
+  assert.ok(NOOH_CHAPTERS[8].arabicPhrase.includes('عَلَى الْجُودِيِّ'));
+  assert.ok(NOOH_CHAPTERS[9].arabicPhrase.includes('عَبْدًا شَكُورًا'));
+});
+
 
 
 

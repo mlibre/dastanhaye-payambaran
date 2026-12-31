@@ -20,6 +20,7 @@ export interface VoiceOption {
 const ALL_BUNDLED = new Set([
   's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11',
   'y1', 'y2', 'y3', 'y4', 'y5', 'y6', 'y7', 'y8', 'y9', 'y10',
+  'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10',
 ]);
 
 export const VOICE_OPTIONS: VoiceOption[] = [

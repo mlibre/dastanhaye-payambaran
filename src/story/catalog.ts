@@ -1,6 +1,7 @@
-import { STORY_COVER_IMAGE, YOUNUS_COVER_IMAGE } from './artwork.ts';
+import { STORY_COVER_IMAGE, YOUNUS_COVER_IMAGE, NOOH_COVER_IMAGE } from './artwork.ts';
 import { CHAPTERS, ChapterSpec } from './chapters.ts';
 import { YOUNUS_CHAPTERS } from './younus.ts';
+import { NOOH_CHAPTERS } from './nooh.ts';
 
 export type StoryStatus = 'ready' | 'coming_soon';
 
@@ -60,15 +61,17 @@ export const STORIES: StoryEntry[] = [
     id: 'nooh',
     titleFa: 'حضرت نوح و کشتیِ امید',
     posterTitleFa: 'قصهٔ حضرت نوح و کشتیِ امید',
-    subtitleFa: 'قصهٔ صبر، باران و شروع دوبارهٔ زندگی',
-    openingSubtitleFa: 'به‌زودی',
+    subtitleFa: 'از ۹۵۰ سال صبر و ساختنِ کشتی در خشکی تا طوفانِ بزرگ و زمینِ تازه و سرسبز',
+    openingSubtitleFa: 'داستانی قرآنی دربارهٔ صبر، توکل و شکرگزاری',
     arabicPhrase: '«سَلَامٌ عَلَىٰ نُوحٍ»',
-    closingArabicPhrase: '«سَلَامٌ عَلَىٰ نُوحٍ»',
+    closingArabicPhrase: '«عَبْدًا شَكُورًا»',
     closingTitleFa: 'پایان قصهٔ امشب',
-    closingMessageFa: '',
-    status: 'coming_soon',
-    chapterCount: 0,
-    durationLabelFa: 'به‌زودی',
+    closingMessageFa:
+      'امیدواریم از قصهٔ صبر، استواری و شکرگزاری حضرت نوح علیه‌السلام لذت برده باشید. یادمان باشد هر کارِ خوب را با نامِ خدا آغاز کنیم.',
+    status: 'ready',
+    chapterCount: NOOH_CHAPTERS.length,
+    durationLabelFa: 'حدود ۷ دقیقه',
+    coverImage: NOOH_COVER_IMAGE,
     accentHex: '#8FB0C2',
   },
   {
@@ -91,6 +94,7 @@ export const STORIES: StoryEntry[] = [
 export const CHAPTERS_BY_STORY: Record<string, ChapterSpec[]> = {
   isa: CHAPTERS,
   younus: YOUNUS_CHAPTERS,
+  nooh: NOOH_CHAPTERS,
 };
 
 export function getStoryById(storyId: string): StoryEntry {

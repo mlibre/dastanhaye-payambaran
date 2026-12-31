@@ -387,22 +387,6 @@ export default function App() {
     [chapter.id, clearChapterGap],
   );
 
-  const handleToggleNarrator = useCallback(() => {
-    clearChapterGap();
-    const next = !narratorEnabledRef.current;
-    narratorEnabledRef.current = next;
-    setNarratorEnabled(next);
-    narratorRef.current?.setMuted(!next);
-    if (next && isPlayingRef.current && hasStartedRef.current) {
-      void narratorRef.current?.playChapter(
-        activeChaptersRef.current[chapterIndexRef.current].id,
-        progressRef.current * effectiveDurationRef.current,
-      );
-    } else if (!next) {
-      narratorRef.current?.pause();
-    }
-  }, [clearChapterGap]);
-
   const returnToLibraryState = useCallback(() => {
     clearChapterGap();
     narratorRef.current?.stop();
@@ -670,7 +654,6 @@ export default function App() {
         onNext={() => advanceToChapter(chapterIndex + 1, true)}
         onSelectChapter={handleSelectChapter}
         onSeek={handleSeek}
-        onToggleNarrator={handleToggleNarrator}
         onToggleDrawer={handleToggleDrawer}
         onToggleFullscreen={handleToggleFullscreen}
         onRetryNarrator={() => {

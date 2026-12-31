@@ -6,8 +6,9 @@ import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import { CHAPTERS } from './src/story/chapters.ts';
 import { YOUNUS_CHAPTERS } from './src/story/younus.ts';
+import { NOOH_CHAPTERS } from './src/story/nooh.ts';
 
-const ALL_CHAPTERS = [...CHAPTERS, ...YOUNUS_CHAPTERS];
+const ALL_CHAPTERS = [...CHAPTERS, ...YOUNUS_CHAPTERS, ...NOOH_CHAPTERS];
 
 dotenv.config();
 

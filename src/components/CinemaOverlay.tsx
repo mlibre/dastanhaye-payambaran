@@ -10,8 +10,6 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import { CHAPTER_ARTWORK } from '../story/artwork.ts';
@@ -43,7 +41,6 @@ interface CinemaOverlayProps {
   onNext: () => void;
   onSelectChapter: (index: number) => void;
   onSeek: (progress: number) => void;
-  onToggleNarrator: () => void;
   onToggleDrawer: () => void;
   onToggleFullscreen: () => void;
   onRetryNarrator: () => void;
@@ -73,7 +70,6 @@ export function CinemaOverlay({
   onNext,
   onSelectChapter,
   onSeek,
-  onToggleNarrator,
   onToggleDrawer,
   onToggleFullscreen,
   onRetryNarrator,
@@ -375,22 +371,8 @@ export function CinemaOverlay({
               })}
             </div>
 
-            {/* Audio & view toggles */}
+            {/* View toggles */}
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={onToggleNarrator}
-                title={narratorEnabled ? 'خاموش کردن گوینده' : 'روشن کردن گوینده'}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                  narratorEnabled
-                    ? 'border-[#f3c87b]/45 bg-[#f3c87b]/16 text-[#f8e1a9]'
-                    : 'border-white/15 bg-white/5 text-[#e9dcc4]/60'
-                }`}
-              >
-                {narratorEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                <span>گوینده</span>
-              </button>
-
               <button
                 type="button"
                 onClick={onToggleDrawer}
