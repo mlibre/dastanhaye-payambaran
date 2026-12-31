@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Check, ChevronLeft, ChevronRight, Clock, ExternalLink, Play, Settings, X } from 'lucide-react';
+import { BookOpen, Check, Clock, ExternalLink, Play, X } from 'lucide-react';
 import {
   CHAPTER_ARTWORK,
   preloadImageUrl,
@@ -68,8 +68,7 @@ export function StoryLibrary({
   completedStoryIds,
   onSelectStory,
 }: StoryLibraryProps) {
-  const [showSettings, setShowSettings] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<'main' | 'sources'>('main');
+  const [showSources, setShowSources] = useState(false);
 
   const readyStories = STORIES.filter((s) => s.status === 'ready');
   const featured =
@@ -95,73 +94,40 @@ export function StoryLibrary({
     preloadStoryArtworkBatch(ids, 3);
   };
 
-  const openSettings = () => {
-    if (window.history.state?.screen !== 'settings') {
-      window.history.pushState({ screen: 'settings' }, '');
-    }
-    setSettingsTab('main');
-    setShowSettings(true);
-  };
-
   const openSources = () => {
     if (window.history.state?.screen !== 'sources') {
       window.history.pushState({ screen: 'sources' }, '');
     }
-    setSettingsTab('sources');
+    setShowSources(true);
   };
 
   const closeSources = () => {
     if (window.history.state?.screen === 'sources') {
       window.history.back();
     } else {
-      setSettingsTab('main');
-    }
-  };
-
-  const closeSettings = () => {
-    const screen = window.history.state?.screen;
-    if (screen === 'sources') {
-      window.history.go(-2);
-    } else if (screen === 'settings') {
-      window.history.back();
-    } else {
-      setShowSettings(false);
-      setSettingsTab('main');
+      setShowSources(false);
     }
   };
 
   useEffect(() => {
     const onPopState = (e: PopStateEvent) => {
       const screen = (e.state as { screen?: string } | null)?.screen;
-      if (screen === 'sources') {
-        setShowSettings(true);
-        setSettingsTab('sources');
-      } else if (screen === 'settings') {
-        setShowSettings(true);
-        setSettingsTab('main');
-      } else {
-        setShowSettings(false);
-        setSettingsTab('main');
-      }
+      setShowSources(screen === 'sources');
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   useEffect(() => {
-    if (!showSettings) return;
+    if (!showSources) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (settingsTab === 'sources') {
-          closeSources();
-        } else {
-          closeSettings();
-        }
+        closeSources();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSettings, settingsTab]);
+  }, [showSources]);
 
   const lowerCardsCount = otherReady.length + upcoming.length;
   const lowerGridCols =
@@ -189,22 +155,9 @@ export function StoryLibrary({
       </div>
 
       {/* Content */}
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between gap-5 px-5 py-5 sm:px-8 sm:py-7">
-        {/* Header with subtle app settings button */}
-        <header className="animate-fade-in-up relative flex flex-col items-center gap-2 text-center">
-          <div className="flex w-full justify-end sm:pointer-events-none sm:absolute sm:inset-x-0 sm:top-0">
-            <button
-              type="button"
-              onClick={openSettings}
-              aria-label="تنظیمات"
-              title="تنظیمات"
-              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#f3d89f]/28 bg-[#120d13]/78 px-3.5 py-2 text-xs font-medium text-[#f5e8cf] transition-colors hover:border-[#f3c87b]/65 hover:bg-[#1e151d]/90 cursor-pointer"
-            >
-              <Settings className="h-3.5 w-3.5 text-[#f3c87b]" />
-              <span>تنظیمات</span>
-            </button>
-          </div>
-
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5">
+        {/* Clean centered header */}
+        <header className="animate-fade-in-up relative flex flex-col items-center gap-1.5 text-center">
           <div className="flex items-center gap-2.5 text-xs font-medium text-[#f7dca2]/90">
             <BookOpen className="h-4 w-4 text-[#f3c87b]" />
             <span>مجموعهٔ قصه‌های شبانه برای کودکان و خانواده‌ها</span>
@@ -230,7 +183,7 @@ export function StoryLibrary({
             className="group relative grid w-full overflow-hidden rounded-3xl border border-[#f3d89f]/35 bg-[#120d13]/82 text-right shadow-[0_24px_70px_rgba(0,0,0,0.68)] transition-all duration-300 hover:border-[#f3c87b]/70 hover:shadow-[0_24px_80px_rgba(243,200,123,0.18)] md:grid-cols-12 cursor-pointer"
           >
             {/* Cover painting */}
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-black md:col-span-7 md:aspect-auto md:min-h-[300px]">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-black md:col-span-7 md:aspect-auto md:min-h-[275px]">
               <img
                 src={featured.coverImage}
                 alt={featured.titleFa}
@@ -364,98 +317,78 @@ export function StoryLibrary({
           </section>
         </main>
 
-        {/* Quiet footer */}
-        <footer className="text-center text-[11px] text-[#e7d7ba]/55">
-          طراحی‌شده برای تماشا و شنیدن، بدون تبلیغ و بدون موسیقی پس‌زمینه
+        {/* Quiet footer with Sources link */}
+        <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-[#e7d7ba]/60">
+          <span>طراحی‌شده برای تماشا و شنیدن، بدون تبلیغ و بدون موسیقی پس‌زمینه</span>
+          <span aria-hidden="true" className="text-[#f3c87b]/45">·</span>
+          <button
+            type="button"
+            onClick={openSources}
+            className="text-[11px] font-normal text-[#f3d89f]/80 underline decoration-[#f3c87b]/35 underline-offset-4 transition-colors hover:text-[#fff3dc] hover:decoration-[#f3c87b]/80 cursor-pointer"
+          >
+            منابع
+          </button>
         </footer>
       </div>
 
-      {/* App Settings Modal */}
-      {showSettings && (
+      {/* Sources Modal */}
+      {showSources && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#050307]/78 p-4 backdrop-blur-md"
-          onClick={closeSettings}
+          onClick={closeSources}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="settings-title"
+          aria-labelledby="sources-title"
         >
           <div
             className="animate-fade-in-up w-full max-w-md rounded-2xl border border-[#f3d89f]/30 bg-[#120d13] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.82)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between border-b border-[#f3d89f]/15 pb-3">
-              <div className="flex items-center gap-2">
-                {settingsTab === 'sources' && (
-                  <button
-                    type="button"
-                    onClick={closeSources}
-                    aria-label="بازگشت به تنظیمات"
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-[#f3c87b] hover:bg-white/10 cursor-pointer"
-                  >
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
-                )}
-                <div>
-                  <h2 id="settings-title" className="text-base font-semibold text-[#fff4de]">
-                    {settingsTab === 'sources' ? 'منابع داستان‌ها' : 'تنظیمات اپلیکیشن'}
-                  </h2>
-                  <p className="text-xs text-[#e7d7ba]/68">
-                    {settingsTab === 'sources'
-                      ? 'منابع معتبر محتوای قرآنی و تاریخی داستان‌ها'
-                      : 'منابع معتبر و اطلاعات اپلیکیشن'}
-                  </p>
-                </div>
+              <div>
+                <h2 id="sources-title" className="text-base font-semibold text-[#fff4de]">
+                  منابع داستان‌ها
+                </h2>
+                <p className="text-xs text-[#e7d7ba]/68">
+                  منابع معتبر محتوای قرآنی و تاریخی داستان‌ها
+                </p>
               </div>
               <button
                 type="button"
-                onClick={closeSettings}
-                aria-label="بستن تنظیمات"
+                onClick={closeSources}
+                aria-label="بستن منابع"
                 className="flex h-8 w-8 items-center justify-center rounded-full text-[#f3e6cb] hover:bg-white/10 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {settingsTab === 'main' ? (
-              <button
-                type="button"
-                onClick={openSources}
-                className="flex w-full items-center justify-between rounded-xl border border-white/12 bg-white/[0.03] px-3.5 py-3 text-right transition-colors hover:border-[#f3d89f]/45 hover:bg-white/[0.05] cursor-pointer"
-              >
-                <span className="flex items-center gap-2 text-sm font-medium text-[#f5e8cf]">
-                  <BookOpen className="h-4 w-4 text-[#f3c87b]" />
-                  <span>منابع</span>
-                </span>
-                <ChevronLeft className="h-4 w-4 text-[#e7d7ba]/70" />
-              </button>
-            ) : (
-              <ul className="flex max-h-[55vh] flex-col gap-2.5 overflow-y-auto pl-1">
-                {AUTHORITATIVE_SOURCES.map((src) => (
-                  <li key={src.titleFa}>
-                    {src.url ? (
-                      <a
-                        href={src.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-3 rounded-xl border border-white/12 bg-white/[0.03] px-3.5 py-3 text-right transition-colors hover:border-[#f3d89f]/45 hover:bg-white/[0.05]"
-                      >
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-sm font-medium text-[#fff4de]">{src.titleFa}</span>
-                          <span dir="ltr" className="text-right text-xs text-[#f3c87b]/80">
-                            {src.domain}
-                          </span>
-                        </div>
-                        <ExternalLink className="h-4 w-4 shrink-0 text-[#e7d7ba]/60" />
-                      </a>
-                    ) : (
-                      <div className="rounded-xl border border-white/12 bg-white/[0.03] px-3.5 py-3 text-sm font-medium text-[#fff4de]">
-                        {src.titleFa}
+            <ul className="flex max-h-[55vh] flex-col gap-2.5 overflow-y-auto pl-1">
+              {AUTHORITATIVE_SOURCES.map((src) => (
+                <li key={src.titleFa}>
+                  {src.url ? (
+                    <a
+                      href={src.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-white/12 bg-white/[0.03] px-3.5 py-3 text-right transition-colors hover:border-[#f3d89f]/45 hover:bg-white/[0.05]"
+                    >
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-sm font-medium text-[#fff4de]">{src.titleFa}</span>
+                        <span dir="ltr" className="text-right text-xs text-[#f3c87b]/80">
+                          {src.domain}
+                        </span>
                       </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
+                      <ExternalLink className="h-4 w-4 shrink-0 text-[#e7d7ba]/60" />
+                    </a>
+                  ) : (
+                    <div className="rounded-xl border border-white/12 bg-white/[0.03] px-3.5 py-3 text-sm font-medium text-[#fff4de]">
+                      {src.titleFa}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
 
             <p className="mt-4 border-t border-[#f3d89f]/12 pt-3 text-center text-[11px] text-[#e7d7ba]/55">
               نسخه {toPersianDigits(__APP_VERSION__)}
