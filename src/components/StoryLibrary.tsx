@@ -50,11 +50,6 @@ const AUTHORITATIVE_SOURCES: { titleFa: string; url?: string; domain?: string }[
     url: 'https://quran.isca.ac.ir',
     domain: 'quran.isca.ac.ir',
   },
-  {
-    titleFa: 'تابناک',
-    url: 'https://tabnak.ir/',
-    domain: 'tabnak.ir',
-  },
 ];
 
 interface StoryLibraryProps {
